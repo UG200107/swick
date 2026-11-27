@@ -2157,6 +2157,53 @@
         "id": "swick_wishlist_url",
         "label": "Wishlist page",
         "info": "Create a page with the \"wishlist\" template and link it here."
+      },
+      {
+        "type": "header",
+        "content": "SEO & sharing"
+      },
+      {
+        "type": "text",
+        "id": "swick_seo_home_title",
+        "label": "Homepage title",
+        "info": "Used when no homepage title is set in Online Store → Preferences. Aim for 50–60 characters.",
+        "default": "Swick — Nature Bottled | Camphor, Room Sprays & Aroma Oils"
+      },
+      {
+        "type": "image_picker",
+        "id": "swick_share_image",
+        "label": "Default share image",
+        "info": "Used when a page has no image of its own (WhatsApp, Facebook, Google). 1200 × 630 px works best."
+      },
+      {
+        "type": "textarea",
+        "id": "swick_seo_fallback_description",
+        "label": "Fallback meta description",
+        "info": "Used only when a page has no description of its own and the store description (Preferences) is empty.",
+        "default": "Swick — Nature Bottled. Pure bhimseni camphor, room sprays, linen sprays and aroma oils made from nature's own scents. Fast shipping across India."
+      },
+      {
+        "type": "text",
+        "id": "swick_seo_brand_heading",
+        "label": "Homepage main heading (H1)",
+        "info": "Read by search engines and screen readers; visually the slogan is shown instead.",
+        "default": "Swick — natural camphor, room sprays and aroma oils"
+      },
+      {
+        "type": "url",
+        "id": "swick_instagram_url",
+        "label": "Instagram profile",
+        "info": "Linked from the store's structured data (Organization sameAs)."
+      },
+      {
+        "type": "url",
+        "id": "swick_facebook_url",
+        "label": "Facebook page"
+      },
+      {
+        "type": "url",
+        "id": "swick_youtube_url",
+        "label": "YouTube channel"
       }
     ]
   }

@@ -34,6 +34,7 @@
     <div class="swick-card__media">
       <a href="{{ product.url }}" class="swick-card__media-link" tabindex="-1" aria-hidden="true">
         {%- if product.featured_media -%}
+          {%- assign card_alt = product.featured_media.alt | default: product.title -%}
           {{
             product.featured_media.preview_image
             | image_url: width: 720
@@ -41,7 +42,7 @@
               widths: '240, 360, 480, 720',
               sizes: '(min-width: 990px) 25vw, (min-width: 750px) 33vw, 50vw',
               loading: loading,
-              alt: '',
+              alt: card_alt,
               class: 'swick-card__image'
           }}
         {%- else -%}

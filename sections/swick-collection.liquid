@@ -24,6 +24,7 @@
 {% render 'swick-assets' %}
 
 <div class="swick-coll" style="--swick-coll-cols: {{ s.columns_desktop }};">
+  {%- render 'swick-breadcrumbs', current: collection.title, class: 'swick-coll__crumbs' -%}
   <header class="swick-coll__head">
     <h1 class="swick-coll__title">{{ collection.title | escape }}</h1>
     {%- if s.show_count -%}
@@ -126,6 +127,30 @@
       </div>
     {%- endif -%}
   {%- endpaginate -%}
+
+  {%- comment -%}
+    Category SEO copy: a longer, keyword-rich text for this collection lives in the collection
+    metafield custom.seo_content (rich text), shown below the products so shoppers see products first.
+  {%- endcomment -%}
+  {%- assign seo_content = collection.metafields.custom.seo_content -%}
+  {%- if seo_content != blank and current_page == 1 -%}
+    <section class="swick-coll__seo" aria-labelledby="SwickCollAbout-{{ section.id }}">
+      <h2 id="SwickCollAbout-{{ section.id }}" class="swick-coll__seo-title">{{ s.seo_heading | replace: '[collection]', collection.title | escape }}</h2>
+      <div class="swick-coll__seo-body">{{ seo_content | metafield_tag }}</div>
+    </section>
+  {%- endif -%}
+
+  {%- if s.related_menu != blank and s.related_menu.links.size > 0 -%}
+    <nav class="swick-coll__related" aria-labelledby="SwickCollRelated-{{ section.id }}">
+      <h2 id="SwickCollRelated-{{ section.id }}" class="swick-coll__seo-title">{{ s.related_heading | escape }}</h2>
+      <ul class="swick-coll__related-list" role="list">
+        {%- for link in s.related_menu.links -%}
+          {%- if link.url == collection.url -%}{%- continue -%}{%- endif -%}
+          <li><a href="{{ link.url }}" class="swick-coll__chip">{{ link.title | escape }}</a></li>
+        {%- endfor -%}
+      </ul>
+    </nav>
+  {%- endif -%}
 </div>
 
 {% stylesheet %}
@@ -136,6 +161,10 @@
     margin-inline: auto;
     padding: 16px var(--swick-gutter, 16px) 40px;
     color: var(--swick-ink, #111);
+  }
+
+  .swick-coll__crumbs {
+    margin-block-end: 6px;
   }
 
   .swick-coll__head {
@@ -219,6 +248,46 @@
     text-decoration: none;
     text-transform: uppercase;
     cursor: pointer;
+  }
+
+  .swick-coll__seo,
+  .swick-coll__related {
+    max-width: 80ch;
+    margin-block-start: 48px;
+    padding-block-start: 24px;
+    border-block-start: 1px solid var(--swick-line, #e4e4e4);
+  }
+
+  .swick-coll__seo-title {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .swick-coll__seo-body {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--swick-ink-soft, #3a3a3a);
+  }
+
+  .swick-coll__seo-body h2,
+  .swick-coll__seo-body h3 {
+    margin: 18px 0 6px;
+    font-size: 15px;
+  }
+
+  .swick-coll__seo-body p {
+    margin: 0 0 10px;
+  }
+
+  .swick-coll__related-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .swick-coll__grid {
@@ -382,6 +451,25 @@
       "id": "quick_links",
       "label": "Quick-link chips",
       "info": "Optional menu shown as scrollable chips under the title, e.g. your categories."
+    },
+    {
+      "type": "link_list",
+      "id": "related_menu",
+      "label": "Explore more categories",
+      "info": "Menu of your category collections, linked below the products (good for SEO and browsing). The current collection is skipped."
+    },
+    {
+      "type": "text",
+      "id": "related_heading",
+      "label": "Explore more heading",
+      "default": "Explore more scents"
+    },
+    {
+      "type": "text",
+      "id": "seo_heading",
+      "label": "Category text heading",
+      "info": "Shown above the collection's custom.seo_content text. Use [collection].",
+      "default": "About [collection]"
     },
     {
       "type": "checkbox",

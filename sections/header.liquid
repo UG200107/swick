@@ -325,17 +325,7 @@
   {% endif %}
 {% endcapture %}
 
-<script type="application/ld+json">
-  {
-    "@context": "http://schema.org",
-    "@type": "Organization",
-    "name": {{ shop.name | json }},
-    {% if settings.logo %}
-      "logo": {{ settings.logo | image_url: width: 500 | prepend: "https:" | json }},
-    {% endif %}
-    "url": {{ request.origin | append: page.url | json }}
-  }
-</script>
+{%- comment -%} Organization JSON-LD lives in snippets/swick-structured-data.liquid (rendered in <head>). {%- endcomment -%}
 
 <header-component
   id="header-component"
@@ -401,7 +391,7 @@
     class="header__underlay header__underlay-open"
   ></div>
   {%- if request.page_type == 'index' -%}
-    <h1 class="visually-hidden">{{ shop.name }}</h1>
+    <h1 class="visually-hidden">{{ settings.swick_seo_brand_heading | default: shop.name | escape }}</h1>
   {%- endif -%}
   {% for row in rows %}
     {% liquid

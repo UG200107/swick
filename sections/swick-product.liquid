@@ -66,6 +66,7 @@
                 {%- liquid
                   assign img_loading = 'lazy'
                   assign img_priority = 'auto'
+                  assign media_alt = media.alt | default: product.title
                   if forloop.first
                     assign img_loading = 'eager'
                     assign img_priority = 'high'
@@ -79,7 +80,7 @@
                     sizes: '(min-width: 990px) 58vw, 100vw',
                     loading: img_loading,
                     fetchpriority: img_priority,
-                    alt: media.alt,
+                    alt: media_alt,
                     class: 'swick-pdp__img'
                 }}
               </li>
@@ -105,6 +106,19 @@
     {%- comment -%} Info column {%- endcomment -%}
     <div class="swick-pdp__info">
       <div class="swick-pdp__head">
+        {%- liquid
+          assign crumb_collection = collection
+          if crumb_collection == blank or crumb_collection.handle == 'frontpage'
+            assign crumb_collection = nil
+            for c in product.collections
+              unless c.handle == 'frontpage' or c.handle == 'all'
+                assign crumb_collection = c
+                break
+              endunless
+            endfor
+          endif
+        -%}
+        {%- render 'swick-breadcrumbs', crumb_collection: crumb_collection, current: product.title, class: 'swick-pdp__crumbs' -%}
         {%- assign format_label = product.metafields.custom.format_type.value -%}
         {%- if format_label != blank -%}
           <p class="swick-pdp__format">{{ format_label | escape }}</p>
@@ -373,6 +387,10 @@
 </swick-product>
 
 {% stylesheet %}
+  .swick-pdp__crumbs {
+    margin-block-end: 8px;
+  }
+
   .swick-pdp {
     display: block;
     color: var(--swick-ink, #111);

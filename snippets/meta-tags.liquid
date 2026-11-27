@@ -15,14 +15,73 @@
 >
 <meta
   name="theme-color"
-  content=""
+  content="#617246"
 >
 
 {%- liquid
   assign og_title = page_title | default: shop.name
+  if request.page_type == 'index' and page_title == shop.name and settings.swick_seo_home_title != blank
+    assign og_title = settings.swick_seo_home_title
+  endif
   assign og_url = canonical_url | default: request.origin
   assign og_type = 'website'
-  assign og_description = page_description | default: shop.description | default: shop.name
+  # Meta description: the admin SEO description wins; otherwise build one from the page's own
+  # content so no page ships without a description (Google truncates around 155 characters).
+  assign seo_description = page_description
+  if seo_description == blank
+    case request.page_type
+      when 'product'
+        assign seo_description = product.description | strip_html | strip_newlines | truncate: 155
+        if seo_description == blank
+          assign seo_description = product.title | append: ' by ' | append: shop.name | append: '. Shop online with fast shipping across India.'
+        endif
+      when 'collection'
+        assign seo_description = collection.description | strip_html | strip_newlines | truncate: 155
+        if seo_description == blank
+          assign seo_description = 'Shop ' | append: collection.title | append: ' by ' | append: shop.name | append: ' — natural fragrances for every space. Fast shipping across India.'
+        endif
+      when 'page'
+        assign seo_description = page.content | strip_html | strip_newlines | truncate: 155
+      when 'search'
+        assign seo_description = 'Search ' | append: shop.name | append: ' camphor, room sprays, linen sprays and aroma oils.'
+    endcase
+  endif
+  if seo_description == blank
+    assign seo_description = shop.description | default: settings.swick_seo_fallback_description
+  endif
+  # Descriptions can arrive HTML-encoded (even twice: admin text → page_description); decode the common entities, then escape once on output.
+  assign seo_description = seo_description | replace: '&amp;', '&' | replace: '&amp;', '&' | replace: '&nbsp;', ' ' | replace: '&#39;', "'" | replace: '&quot;', '"'
+  assign og_description = seo_description | default: shop.name
+
+  # Keep thin or duplicate URLs out of the index while still letting crawlers follow their links:
+  # filtered / sorted listings, internal search results, and per-shopper pages.
+  assign robots_noindex = false
+  if request.page_type == 'search' or request.page_type == 'cart' or request.page_type == 'captcha'
+    assign robots_noindex = true
+  endif
+  if request.page_type == 'collection'
+    if collection.sort_by != blank or current_tags
+      assign robots_noindex = true
+    endif
+    for filter in collection.filters
+      if filter.active_values.size > 0 or filter.min_value.value != null or filter.max_value.value != null
+        assign robots_noindex = true
+      endif
+    endfor
+  endif
+  if template.suffix == 'wishlist'
+    assign robots_noindex = true
+  endif
+
+  # Share image: the page's own image, else the theme's default share image.
+  assign share_image_url = ''
+  if page_image == blank
+    if settings.swick_share_image
+      assign share_image_url = settings.swick_share_image | image_url: width: 1200 | prepend: 'https:'
+    else
+      assign share_image_url = 'swick-hero-room-sprays.webp' | asset_url | prepend: 'https:'
+    endif
+  endif
 
   if request.page_type == 'product'
     assign og_type = 'product'
@@ -53,6 +112,17 @@
   property="og:description"
   content="{{ og_description | escape }}"
 >
+
+{%- if share_image_url != '' -%}
+  <meta
+    property="og:image"
+    content="{{ share_image_url }}"
+  >
+  <meta
+    property="og:image:secure_url"
+    content="{{ share_image_url }}"
+  >
+{%- endif -%}
 
 {%- if page_image -%}
   <meta
@@ -103,11 +173,17 @@
   content="{{ og_description | escape }}"
 >
 
+{%- liquid
+  assign seo_title = page_title
+  if request.page_type == 'index' and page_title == shop.name and settings.swick_seo_home_title != blank
+    assign seo_title = settings.swick_seo_home_title
+  endif
+-%}
 <title>
-  {{ page_title }}
+  {{ seo_title }}
   {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
   {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
-  {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
+  {%- unless seo_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
 </title>
 
 <link
@@ -115,9 +191,15 @@
   href="{{ canonical_url }}"
 >
 
-{% if page_description %}
+{%- if seo_description != blank -%}
   <meta
     name="description"
-    content="{{ page_description | escape }}"
+    content="{{ seo_description | escape }}"
   >
-{% endif %}
+{%- endif -%}
+
+{%- if robots_noindex -%}
+  <meta name="robots" content="noindex, follow">
+{%- endif -%}
+
+{%- render 'swick-structured-data', product: product -%}
