@@ -225,6 +225,63 @@
         "view_all_label": "View all"
       }
     },
+    "swick_reels": {
+      "type": "swick-reels",
+      "blocks": {
+        "reel_1": {
+          "type": "reel",
+          "settings": {
+            "caption": "Lavender room mist",
+            "link": ""
+          }
+        },
+        "reel_2": {
+          "type": "reel",
+          "settings": {
+            "caption": "Pure bhimseni camphor",
+            "link": ""
+          }
+        },
+        "reel_3": {
+          "type": "reel",
+          "settings": {
+            "caption": "Jasmine bloom",
+            "link": ""
+          }
+        },
+        "reel_4": {
+          "type": "reel",
+          "settings": {
+            "caption": "Linen spray",
+            "link": ""
+          }
+        },
+        "reel_5": {
+          "type": "reel",
+          "settings": {
+            "caption": "Car freshener",
+            "link": ""
+          }
+        }
+      },
+      "block_order": [
+        "reel_1",
+        "reel_2",
+        "reel_3",
+        "reel_4",
+        "reel_5"
+      ],
+      "settings": {
+        "eyebrow": "Watch & shop",
+        "heading_light": "Swick",
+        "heading_bold": "In Action",
+        "instagram_handle": "",
+        "instagram_url": "",
+        "background": "#ffffff",
+        "label_mute": "Mute video",
+        "label_unmute": "Unmute video"
+      }
+    },
     "swick_hero_stage": {
       "type": "swick-hero-stage",
       "blocks": {
@@ -550,6 +607,7 @@
     "swick_promo_banner",
     "swick_editorial",
     "swick_trending",
+    "swick_reels",
     "swick_hero_slideshow"
   ]
 }

@@ -1,0 +1,523 @@
+{%- comment -%}
+  Section contract.
+  Swick search results page: search box, "N results for …", the shared brand filters and sort
+  (swick-filters, so shoppers can club category + fragrance + space + size + price), a product
+  grid with "Load more", and other matches (pages, articles) listed below. Before a search, or
+  with no results, it shows popular-search chips.
+  @example
+  <!-- templates/search.json → { "type": "swick-search" } -->
+{%- endcomment -%}
+
+{%- liquid
+  assign s = section.settings
+  assign terms = search.terms
+  assign sort_by = search.sort_by | default: search.default_sort_by
+  assign q_param = terms | url_param_escape
+  assign clear_url = routes.search_url | append: '?q=' | append: q_param | append: '&type=product&options%5Bprefix%5D=last&sort_by=' | append: sort_by
+  assign suggestions = s.suggestions | split: ','
+-%}
+
+{% render 'swick-assets' %}
+
+<div class="swick-srch">
+  <header class="swick-srch__head">
+    <h1 class="swick-srch__title">{{ s.heading | escape }}</h1>
+    <form action="{{ routes.search_url }}" method="get" role="search" class="swick-srch__form">
+      <label for="SwickSearchPage-{{ section.id }}" class="swick-visually-hidden">{{ 'content.search' | t }}</label>
+      <span class="swick-srch__icon" aria-hidden="true">{%- render 'swick-icon', icon: 'search' -%}</span>
+      <input
+        id="SwickSearchPage-{{ section.id }}"
+        class="swick-srch__input"
+        type="search"
+        name="q"
+        value="{{ terms | escape }}"
+        placeholder="{{ s.placeholder | escape }}"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="search"
+      >
+      <input type="hidden" name="type" value="product">
+      <input type="hidden" name="options[prefix]" value="last">
+      <button type="submit" class="swick-srch__submit" aria-label="{{ 'content.search' | t | escape }}">
+        {%- render 'swick-icon', icon: 'chevron-right' -%}
+      </button>
+    </form>
+    {%- if search.performed -%}
+      <p class="swick-srch__count" role="status">
+        {%- if search.results_count == 1 -%}{%- assign count_text = s.count_label_one -%}{%- else -%}{%- assign count_text = s.count_label -%}{%- endif -%}
+        {{ count_text | replace: '[count]', search.results_count | replace: '[terms]', terms | escape }}
+      </p>
+    {%- endif -%}
+  </header>
+
+  {%- liquid
+    assign has_active = false
+    for filter in search.filters
+      if filter.active_values.size > 0 or filter.min_value.value != null or filter.max_value.value != null
+        assign has_active = true
+      endif
+    endfor
+  -%}
+  {%- if search.performed and search.results_count > 0 or has_active -%}
+    {%- render 'swick-filters',
+      results: search,
+      base_url: routes.search_url,
+      clear_url: clear_url,
+      results_count: search.results_count,
+      section_id: section.id,
+      enable_filtering: s.enable_filtering,
+      enable_sorting: s.enable_sorting,
+      quick_filters: s.quick_filters,
+      show_results_label: s.show_results_label,
+      terms: terms
+    -%}
+  {%- endif -%}
+
+  {%- if search.performed and search.results_count > 0 -%}
+    {%- paginate search.results by s.products_per_page -%}
+      {%- capture others -%}
+        {%- for item in search.results -%}
+          {%- if item.object_type != 'product' -%}
+            <li>
+              <a href="{{ item.url }}" class="swick-srch__other">
+                <span class="swick-srch__other-type">{{ item.object_type | capitalize }}</span>
+                <span class="swick-srch__other-title">{{ item.title | escape }}</span>
+              </a>
+            </li>
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endcapture -%}
+
+      <ul class="swick-srch__grid" id="SwickSearchGrid-{{ section.id }}">
+        {%- for item in search.results -%}
+          {%- if item.object_type == 'product' -%}
+            {%- liquid
+              assign lazy = true
+              if paginate.current_page == 1 and forloop.index <= 4
+                assign lazy = false
+              endif
+            -%}
+            <li class="swick-srch__item">{%- render 'swick-product-card', product: item, lazy: lazy -%}</li>
+          {%- endif -%}
+        {%- endfor -%}
+      </ul>
+
+      {%- if others != blank -%}
+        <section class="swick-srch__others" aria-labelledby="SwickSearchOthers-{{ section.id }}">
+          <h2 id="SwickSearchOthers-{{ section.id }}" class="swick-srch__subhead">{{ s.others_heading | escape }}</h2>
+          <ul class="swick-srch__other-list" role="list">{{ others }}</ul>
+        </section>
+      {%- endif -%}
+
+      {%- if paginate.next -%}
+        <nav class="swick-srch__more" data-swick-more="SwickSearchGrid-{{ section.id }}" aria-label="{{ 'content.pagination.page' | t: page: paginate.current_page }}">
+          <a
+            href="{{ paginate.next.url }}"
+            class="swick-srch__load"
+            data-swick-load-more="SwickSearchGrid-{{ section.id }}"
+          >
+            {{- s.load_more_label | escape -}}
+          </a>
+        </nav>
+      {%- endif -%}
+    {%- endpaginate -%}
+  {%- else -%}
+    <div class="swick-srch__empty">
+      {%- if search.performed -%}
+        <p class="swick-srch__empty-title">{{ s.no_results_label | replace: '[terms]', terms | escape }}</p>
+        {%- if s.no_results_text != blank -%}
+          <p class="swick-srch__empty-text">{{ s.no_results_text | escape }}</p>
+        {%- endif -%}
+      {%- endif -%}
+      {%- if suggestions.size > 0 -%}
+        <p class="swick-srch__subhead">{{ s.suggestions_heading | escape }}</p>
+        <ul class="swick-srch__suggest" role="list">
+          {%- for term in suggestions -%}
+            {%- assign t = term | strip -%}
+            {%- if t != blank -%}
+              <li>
+                <a href="{{ routes.search_url }}?q={{ t | url_param_escape }}&type=product&options%5Bprefix%5D=last" class="swick-srch__chip">
+                  {%- render 'swick-icon', icon: 'search' -%}
+                  {{- t | escape -}}
+                </a>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .swick-srch {
+    max-width: 1320px;
+    margin-inline: auto;
+    padding: 18px var(--swick-gutter, 16px) 48px;
+    color: var(--swick-ink, #111);
+  }
+
+  .swick-srch__title {
+    margin: 0 0 12px;
+    font-size: clamp(24px, 6.5vw, 40px);
+    font-weight: 700;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  .swick-srch__form {
+    position: relative;
+    display: flex;
+    align-items: center;
+    max-width: 720px;
+  }
+
+  .swick-srch__icon {
+    position: absolute;
+    inset-inline-start: 14px;
+    display: grid;
+    color: #617246;
+    pointer-events: none;
+  }
+
+  .swick-srch__icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .swick-srch__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 48px;
+    padding: 0 52px 0 42px;
+    border: 1px solid #e1e6d8;
+    border-radius: 999px;
+    background-color: #f3f5ef;
+    font: inherit;
+    font-size: 16px;
+    color: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .swick-srch__input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+
+  .swick-srch__input:focus {
+    outline: none;
+    border-color: #617246;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgb(97 114 70 / 0.18);
+  }
+
+  .swick-srch__submit {
+    position: absolute;
+    inset-inline-end: 5px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: #617246;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .swick-srch__submit svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  [dir='rtl'] .swick-srch__submit svg {
+    transform: scaleX(-1);
+  }
+
+  .swick-srch__submit:focus-visible {
+    outline: 2px solid #617246;
+    outline-offset: 2px;
+  }
+
+  .swick-srch__count {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--swick-muted, #6b6b6b);
+  }
+
+  .swick-srch__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 10px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swick-srch__grid:empty {
+    display: none;
+  }
+
+  .swick-srch__item {
+    min-width: 0;
+  }
+
+  .swick-srch__subhead {
+    margin: 32px 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .swick-srch__other-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swick-srch__other {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 14px;
+    background-color: #f3f5ef;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .swick-srch__other-type {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #617246;
+  }
+
+  .swick-srch__other-title {
+    min-width: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .swick-srch__more {
+    display: flex;
+    justify-content: center;
+    margin-block-start: 32px;
+  }
+
+  .swick-srch__load {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 30px;
+    border: 1.5px solid var(--swick-ink, #111);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: inherit;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .swick-srch__load[aria-busy='true'] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .swick-srch__empty {
+    padding: 28px 0;
+  }
+
+  .swick-srch__empty-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .swick-srch__empty-text {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--swick-muted, #6b6b6b);
+  }
+
+  .swick-srch__suggest {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swick-srch__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px 0 12px;
+    border: 1px solid var(--swick-line, #e4e4e4);
+    border-radius: 999px;
+    font-size: 13px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .swick-srch__chip svg {
+    width: 15px;
+    height: 15px;
+    color: #617246;
+  }
+
+  .swick-srch__chip:focus-visible,
+  .swick-srch__other:focus-visible,
+  .swick-srch__load:focus-visible {
+    outline: 2px solid #617246;
+    outline-offset: 2px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .swick-srch {
+      padding: 32px 32px 64px;
+    }
+
+    .swick-srch__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 32px 16px;
+    }
+  }
+
+  @media screen and (min-width: 990px) {
+    .swick-srch__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Swick search results",
+  "tag": "section",
+  "class": "swick-srch-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Search"
+    },
+    {
+      "type": "text",
+      "id": "placeholder",
+      "label": "Search box placeholder",
+      "default": "Search for fragrances, camphor, sprays…"
+    },
+    {
+      "type": "text",
+      "id": "count_label",
+      "label": "Results line",
+      "info": "Use [count] and [terms].",
+      "default": "[count] results for \"[terms]\""
+    },
+    {
+      "type": "text",
+      "id": "count_label_one",
+      "label": "Results line (one result)",
+      "info": "Use [count] and [terms].",
+      "default": "[count] result for \"[terms]\""
+    },
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "label": "Results per page",
+      "min": 8,
+      "max": 48,
+      "step": 4,
+      "default": 24
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_filtering",
+      "label": "Enable filtering",
+      "info": "Choose filters in Search & Discovery.",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_sorting",
+      "label": "Enable sorting",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "quick_filters",
+      "label": "Quick filters",
+      "info": "Filter names (as set in Search & Discovery) shown as one-tap chips, comma-separated.",
+      "default": "Category, Fragrance, Space"
+    },
+    {
+      "type": "text",
+      "id": "show_results_label",
+      "label": "Apply filters button",
+      "info": "Use [count] for the live number of matching products.",
+      "default": "Show results ([count])"
+    },
+    {
+      "type": "text",
+      "id": "load_more_label",
+      "label": "Load more",
+      "default": "Load more"
+    },
+    {
+      "type": "text",
+      "id": "others_heading",
+      "label": "Pages & articles heading",
+      "default": "Pages & articles"
+    },
+    {
+      "type": "header",
+      "content": "No results / before searching"
+    },
+    {
+      "type": "text",
+      "id": "no_results_label",
+      "label": "No results heading",
+      "info": "Use [terms].",
+      "default": "No matches for \"[terms]\""
+    },
+    {
+      "type": "text",
+      "id": "no_results_text",
+      "label": "No results text",
+      "default": "Try a fragrance, a product type or a room — or one of these:"
+    },
+    {
+      "type": "text",
+      "id": "suggestions_heading",
+      "label": "Suggestions heading",
+      "default": "Popular searches"
+    },
+    {
+      "type": "text",
+      "id": "suggestions",
+      "label": "Popular searches",
+      "info": "Comma-separated.",
+      "default": "Camphor, Lavender, Room spray, Linen spray, Jasmine, Pooja, Car freshener"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Swick search results"
+    }
+  ]
+}
+{% endschema %}

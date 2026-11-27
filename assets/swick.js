@@ -1170,6 +1170,43 @@ document.addEventListener('keydown', (event) => {
   sheet.querySelector('summary')?.focus();
 });
 
+/* Live "Show N results": recount as chips are ticked, before the shopper applies them. */
+let liveCountController;
+let liveCountTimer;
+document.addEventListener('change', (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement)) return;
+  const form = field.form;
+  if (!form || !form.dataset.swickLiveCount) return;
+  const button = form.querySelector('[data-swick-apply]');
+  if (!(button instanceof HTMLElement)) return;
+
+  window.clearTimeout(liveCountTimer);
+  liveCountTimer = window.setTimeout(async () => {
+    liveCountController?.abort();
+    liveCountController = new AbortController();
+    const params = new URLSearchParams();
+    for (const [key, value] of new FormData(form)) {
+      if (typeof value === 'string' && value !== '' && key !== 'sort_by') params.append(key, value);
+    }
+    params.set('section_id', form.dataset.swickLiveCount || '');
+    button.setAttribute('aria-busy', 'true');
+    try {
+      const url = new URL(form.getAttribute('action') || window.location.pathname, window.location.origin);
+      url.search = params.toString();
+      const response = await fetch(url, { signal: liveCountController.signal });
+      if (!response.ok) return;
+      const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const count = doc.querySelector('[data-swick-result-count]')?.getAttribute('data-swick-result-count');
+      if (count != null) button.textContent = (button.dataset.label || '').replace('[count]', count);
+    } catch {
+      /* aborted or offline: keep the previous label */
+    } finally {
+      button.removeAttribute('aria-busy');
+    }
+  }, 300);
+});
+
 let loadMoreController;
 document.addEventListener('click', async (event) => {
   const link = event.target instanceof Element && event.target.closest('a[data-swick-load-more]');
@@ -1193,8 +1230,8 @@ document.addEventListener('click', async (event) => {
     firstNew?.querySelector('a')?.focus({ preventScroll: true });
 
     // Progress + the next "Load more" link come from the fetched page.
-    const nav = link.closest('nav');
-    const nextNav = doc.getElementById(grid.id)?.parentElement?.querySelector('.swick-coll__more');
+    const nav = link.closest('[data-swick-more]');
+    const nextNav = doc.querySelector(`[data-swick-more="${grid.id}"]`);
     if (nav && nextNav) {
       nav.replaceWith(nextNav);
       hideNoJs(nextNav);

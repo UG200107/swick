@@ -16,6 +16,7 @@
         "show_count": true,
         "show_description": true,
         "quick_links": "",
+        "quick_filters": "Category, Fragrance, Space",
         "enable_filtering": true,
         "enable_sorting": true
       }

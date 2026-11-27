@@ -1,0 +1,743 @@
+{%- comment -%}
+  Section contract.
+  Swick — "Swick in action": a reels strip of short vertical (9:16) product videos that play
+  together, muted and looping, while they are on screen.
+  Phones: horizontal scroll-snap rail, ~2.3 reels visible. Desktop: 4 (5 on wide screens)
+  across, still scrollable with prev / next buttons when there are more.
+  Each reel: merchant-uploaded video (or an olive gradient placeholder), caption, optional
+  product chip and link. Playback (play while visible, pause when off-screen or the tab is
+  hidden, no autoplay under reduced motion) lives in assets/swick-reels.js.
+  @example
+  <!-- Theme editor → Add section → "Swick reels", then upload a video to each reel block. -->
+{%- endcomment -%}
+
+{%- liquid
+  assign s = section.settings
+  assign handle = s.instagram_handle | strip | remove_first: '@'
+  assign reel_count = section.blocks.size
+  assign play_label = 'accessibility.play_video' | t
+  assign pause_label = 'accessibility.pause_video' | t
+-%}
+
+{% render 'swick-assets' %}
+<script type="module" src="{{ 'swick-reels.js' | asset_url }}"></script>
+
+<swick-reels
+  class="swick-reels"
+  style="--swick-reels-bg: {{ s.background | default: '#ffffff' }};"
+  data-label-play="{{ play_label | escape }}"
+  data-label-pause="{{ pause_label | escape }}"
+  data-label-mute="{{ s.label_mute | default: 'Mute video' | escape }}"
+  data-label-unmute="{{ s.label_unmute | default: 'Unmute video' | escape }}"
+>
+  {%- if s.eyebrow != blank or s.heading_light != blank or s.heading_bold != blank or handle != blank -%}
+    <div class="swick-reels__head">
+      <div class="swick-reels__head-copy">
+        {%- if s.eyebrow != blank -%}
+          <p class="swick-reels__eyebrow">{{ s.eyebrow | escape }}</p>
+        {%- endif -%}
+        {%- if s.heading_light != blank or s.heading_bold != blank -%}
+          <h2 class="swick-title">
+            {%- if s.heading_light != blank -%}<span class="swick-title__light">{{ s.heading_light | escape }}</span>{%- endif -%}
+            {%- if s.heading_bold != blank -%}<span class="swick-title__bold">{{ s.heading_bold | escape }}</span>{%- endif -%}
+          </h2>
+        {%- endif -%}
+      </div>
+      <div class="swick-reels__head-actions">
+        {%- if handle != blank -%}
+          {%- liquid
+            assign follow_url = s.instagram_url
+            if follow_url == blank
+              assign follow_url = 'https://www.instagram.com/' | append: handle | append: '/'
+            endif
+          -%}
+          <a class="swick-reels__follow" href="{{ follow_url }}" target="_blank" rel="noopener">
+            <svg class="swick-reels__follow-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/></svg>
+            <span>Follow @{{ handle | escape }}</span>
+            <span class="swick-visually-hidden">{{ 'accessibility.new_window' | t }}</span>
+          </a>
+        {%- endif -%}
+        {%- if reel_count > 4 -%}
+          <div class="swick-reels__nav" data-reels-nav hidden>
+            <button type="button" class="swick-reels__nav-btn" data-reels-prev aria-label="{{ 'accessibility.slideshow_previous' | t | escape }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button type="button" class="swick-reels__nav-btn" data-reels-next aria-label="{{ 'accessibility.slideshow_next' | t | escape }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+  {%- endif -%}
+
+  <ul class="swick-reels__rail" role="list" data-reels-rail>
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign b = block.settings
+        assign tone = forloop.index0 | modulo: 4
+        assign product = b.product
+        assign url = b.link
+        if url == blank and product != blank
+          assign url = product.url
+        endif
+        assign poster = b.image
+        if poster == blank and b.video != blank
+          assign poster = b.video.preview_image
+        endif
+
+        # Pick one progressive MP4: the smallest rendition at least 480px tall (reels are small
+        # on screen), else the largest available. HLS (m3u8) needs a player, so it is skipped.
+        assign source = blank
+        if b.video != blank
+          for src in b.video.sources
+            if src.format != 'mp4'
+              continue
+            endif
+            if source == blank
+              assign source = src
+            elsif source.height < 480 and src.height > source.height
+              assign source = src
+            elsif src.height >= 480 and src.height < source.height
+              assign source = src
+            endif
+          endfor
+        endif
+        assign caption = b.caption | escape
+      -%}
+      <li class="swick-reels__item" {{ block.shopify_attributes }}>
+        <div class="swick-reels__card{% if source == blank %} swick-reels__card--placeholder{% endif %}" data-reel>
+          {%- if source != blank -%}
+            <video
+              class="swick-reels__video"
+              muted
+              loop
+              playsinline
+              preload="none"
+              disableremoteplayback
+              aria-hidden="true"
+              tabindex="-1"
+              {%- if poster != blank %} poster="{{ poster | image_url: width: 540 }}"{% endif %}
+              width="{{ source.width }}"
+              height="{{ source.height }}"
+              data-reel-video
+            >
+              <source src="{{ source.url }}" type="{{ source.mime_type }}">
+            </video>
+          {%- elsif poster != blank -%}
+            {{
+              poster
+              | image_url: width: 540
+              | image_tag:
+                widths: '270, 360, 540',
+                sizes: '(min-width: 1200px) 20vw, (min-width: 750px) 25vw, 45vw',
+                loading: 'lazy',
+                alt: '',
+                class: 'swick-reels__video'
+            }}
+          {%- else -%}
+            <span class="swick-reels__ph swick-reels__ph--{{ tone }}" aria-hidden="true">
+              <svg class="swick-reels__ph-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z"/><path d="M5 19 14 10"/></svg>
+            </span>
+          {%- endif -%}
+
+          <span class="swick-reels__scrim" aria-hidden="true"></span>
+
+          {%- if url != blank -%}
+            <a class="swick-reels__overlay-link" href="{{ url }}">
+              <span class="swick-visually-hidden">{{ caption | default: product.title | default: play_label }}</span>
+            </a>
+          {%- endif -%}
+
+          {%- if source != blank -%}
+            <button
+              type="button"
+              class="swick-reels__play"
+              data-reel-play
+              aria-label="{{ play_label | escape }}{% if caption != blank %}: {{ caption }}{% endif %}"
+            >
+              <svg class="swick-reels__icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.4-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5Z"/></svg>
+              <svg class="swick-reels__icon-pause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>
+            </button>
+            <button
+              type="button"
+              class="swick-reels__mute"
+              data-reel-mute
+              aria-label="{{ s.label_unmute | default: 'Unmute video' | escape }}{% if caption != blank %}: {{ caption }}{% endif %}"
+            >
+              <svg class="swick-reels__icon-muted" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>
+              <svg class="swick-reels__icon-sound" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+            </button>
+          {%- else -%}
+            <span class="swick-reels__play swick-reels__play--static" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" focusable="false"><path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.4-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5Z"/></svg>
+            </span>
+          {%- endif -%}
+
+          <div class="swick-reels__foot">
+            {%- if caption != blank -%}
+              <p class="swick-reels__caption">{{ caption }}</p>
+            {%- endif -%}
+            {%- if product != blank -%}
+              <a class="swick-reels__chip" href="{{ product.url }}">
+                {%- if product.featured_image -%}
+                  {{
+                    product.featured_image
+                    | image_url: width: 96, height: 96, crop: 'center'
+                    | image_tag: loading: 'lazy', alt: '', class: 'swick-reels__chip-img', width: 32, height: 32
+                  }}
+                {%- endif -%}
+                <span class="swick-reels__chip-copy">
+                  <span class="swick-reels__chip-title">{{ product.title | escape }}</span>
+                  <span class="swick-reels__chip-price">
+                    {%- if product.price_varies -%}
+                      {{ 'content.price_from' | t: price: product.price_min | money_without_trailing_zeros }}
+                    {%- else -%}
+                      {{ product.price | money_without_trailing_zeros }}
+                    {%- endif -%}
+                  </span>
+                </span>
+              </a>
+            {%- endif -%}
+          </div>
+        </div>
+      </li>
+    {%- else -%}
+      {%- if request.design_mode -%}
+        {%- for i in (1..4) -%}
+          {%- assign tone = forloop.index0 | modulo: 4 -%}
+          <li class="swick-reels__item">
+            <div class="swick-reels__card swick-reels__card--placeholder">
+              <span class="swick-reels__ph swick-reels__ph--{{ tone }}" aria-hidden="true"></span>
+              <span class="swick-reels__play swick-reels__play--static" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" focusable="false"><path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.4-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5Z"/></svg>
+              </span>
+              <div class="swick-reels__foot">
+                <p class="swick-reels__caption">Add a reel</p>
+              </div>
+            </div>
+          </li>
+        {%- endfor -%}
+      {%- endif -%}
+    {%- endfor -%}
+  </ul>
+</swick-reels>
+
+{% stylesheet %}
+  .swick-reels {
+    display: block;
+    padding-block: 28px 32px;
+    background-color: var(--swick-reels-bg, #fff);
+  }
+
+  .swick-reels__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding-inline: var(--swick-gutter, 16px);
+    padding-block-end: 16px;
+  }
+
+  .swick-reels__head-copy {
+    min-width: 0;
+  }
+
+  .swick-reels__eyebrow {
+    margin: 0 0 6px;
+    font-family: var(--font-body--family);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #617246;
+  }
+
+  .swick-reels__head-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .swick-reels__follow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-family: var(--font-body--family);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--swick-ink, #111);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+
+  .swick-reels__follow-icon {
+    flex: none;
+    color: #617246;
+  }
+
+  .swick-reels__nav {
+    display: none;
+    gap: 8px;
+  }
+
+  .swick-reels__nav-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--swick-line, #e4e4e4);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--swick-ink, #111);
+    cursor: pointer;
+    transition: opacity 0.2s ease, border-color 0.2s ease;
+  }
+
+  .swick-reels__nav-btn:hover:not(:disabled) {
+    border-color: #617246;
+  }
+
+  .swick-reels__nav-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  /* Rail: ~2.3 reels across a 390px phone, the next one peeking in at the edge. */
+  .swick-reels__rail {
+    --swick-reels-gap: 8px;
+    --swick-reels-visible: 2.3;
+    display: flex;
+    gap: var(--swick-reels-gap);
+    margin: 0;
+    padding: 0 var(--swick-gutter, 16px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--swick-gutter, 16px);
+    scrollbar-width: none;
+    list-style: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .swick-reels__rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .swick-reels__item {
+    flex: 0 0 calc((100% + var(--swick-gutter, 16px)) / var(--swick-reels-visible) - var(--swick-reels-gap));
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  @media screen and (min-width: 750px) {
+    .swick-reels__head {
+      padding-inline: 48px;
+    }
+
+    .swick-reels__nav:not([hidden]) {
+      display: flex;
+    }
+
+    .swick-reels__rail {
+      --swick-reels-gap: 12px;
+      padding-inline: 48px;
+      scroll-padding-inline: 48px;
+    }
+
+    .swick-reels__item {
+      flex-basis: calc((100% - 3 * var(--swick-reels-gap)) / 4);
+    }
+  }
+
+  @media screen and (min-width: 1200px) {
+    .swick-reels__item {
+      flex-basis: calc((100% - 4 * var(--swick-reels-gap)) / 5);
+    }
+  }
+
+  .swick-reels__card {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    border-radius: 14px;
+    background-color: #2f3a24;
+    color: #fff;
+    isolation: isolate;
+  }
+
+  .swick-reels__video,
+  .swick-reels__ph {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Placeholders: olive / sage gradients from the Swick palette. */
+  .swick-reels__ph {
+    display: grid;
+    place-items: center;
+    color: rgb(255 255 255 / 0.18);
+  }
+
+  .swick-reels__ph--0 { background: linear-gradient(165deg, #8fa27a 0%, #617246 55%, #3d4a2b 100%); }
+  .swick-reels__ph--1 { background: linear-gradient(165deg, #e6ecdf 0%, #9fae8a 50%, #55653d 100%); }
+  .swick-reels__ph--2 { background: linear-gradient(165deg, #a9b796 0%, #6f8253 50%, #2f3a24 100%); }
+  .swick-reels__ph--3 { background: linear-gradient(165deg, #c9d3bc 0%, #7d8f63 55%, #46552f 100%); }
+
+  .swick-reels__ph-leaf {
+    width: 70%;
+    height: auto;
+    translate: 18% -14%;
+  }
+
+  .swick-reels__scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.55) 0%, rgb(0 0 0 / 0) 45%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.25) 0%, rgb(0 0 0 / 0) 22%);
+    pointer-events: none;
+  }
+
+  .swick-reels__overlay-link {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+  }
+
+  .swick-reels__overlay-link:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 4px #617246;
+  }
+
+  /* Centre play / pause: visible when paused, fades out while playing but returns on hover and focus. */
+  .swick-reels__play {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin: -26px 0 0 -26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: rgb(255 255 255 / 0.88);
+    color: #617246;
+    cursor: pointer;
+    box-shadow: 0 4px 18px rgb(0 0 0 / 0.18);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .swick-reels__play svg {
+    margin-inline-start: 2px;
+  }
+
+  .swick-reels__icon-pause,
+  [data-playing] .swick-reels__icon-play {
+    display: none;
+  }
+
+  [data-playing] .swick-reels__icon-pause {
+    display: block;
+    margin-inline-start: 0;
+  }
+
+  [data-playing] .swick-reels__play {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  [data-playing] .swick-reels__play:focus-visible,
+  .swick-reels__card[data-playing]:hover .swick-reels__play {
+    opacity: 1;
+    transform: none;
+  }
+
+  .swick-reels__play--static {
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .swick-reels__mute {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: rgb(0 0 0 / 0.42);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  /* Extend the tap area to 44px without growing the visible chip. */
+  .swick-reels__mute::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+
+  .swick-reels__icon-sound,
+  [data-unmuted] .swick-reels__icon-muted {
+    display: none;
+  }
+
+  [data-unmuted] .swick-reels__icon-sound {
+    display: block;
+  }
+
+  .swick-reels__play:focus-visible,
+  .swick-reels__mute:focus-visible,
+  .swick-reels__chip:focus-visible,
+  .swick-reels__nav-btn:focus-visible,
+  .swick-reels__follow:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px #617246;
+  }
+
+  .swick-reels__follow:focus-visible,
+  .swick-reels__nav-btn:focus-visible {
+    outline-color: #617246;
+    box-shadow: none;
+  }
+
+  .swick-reels__foot {
+    position: absolute;
+    inset-inline: 8px;
+    inset-block-end: 8px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    pointer-events: none;
+  }
+
+  .swick-reels__caption {
+    margin: 0;
+    padding-inline: 2px;
+    font-family: var(--font-body--family);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 0.35);
+  }
+
+  .swick-reels__chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 4px 8px 4px 4px;
+    border-radius: 10px;
+    background-color: rgb(255 255 255 / 0.94);
+    color: var(--swick-ink, #111);
+    text-decoration: none;
+    pointer-events: auto;
+  }
+
+  .swick-reels__chip-img {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background-color: #e6ecdf;
+    object-fit: cover;
+  }
+
+  .swick-reels__chip-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .swick-reels__chip-title {
+    overflow: hidden;
+    font-family: var(--font-body--family);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .swick-reels__chip-price {
+    font-family: var(--font-body--family);
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: #617246;
+  }
+
+  @media screen and (min-width: 750px) {
+    .swick-reels__foot {
+      inset-inline: 10px;
+      inset-block-end: 10px;
+    }
+
+    .swick-reels__caption {
+      font-size: 13px;
+    }
+
+    .swick-reels__chip-title,
+    .swick-reels__chip-price {
+      font-size: 12px;
+    }
+
+    .swick-reels__chip-img {
+      width: 32px;
+      height: 32px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .swick-reels__play,
+    .swick-reels__nav-btn {
+      transition: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Swick reels",
+  "tag": "section",
+  "class": "swick-reels-section",
+  "max_blocks": 8,
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Watch & shop"
+    },
+    {
+      "type": "text",
+      "id": "heading_light",
+      "label": "Heading (light line)",
+      "default": "Swick"
+    },
+    {
+      "type": "text",
+      "id": "heading_bold",
+      "label": "Heading (bold line)",
+      "default": "In Action"
+    },
+    {
+      "type": "header",
+      "content": "Instagram"
+    },
+    {
+      "type": "text",
+      "id": "instagram_handle",
+      "label": "Instagram handle",
+      "info": "Shows a \"Follow @handle\" link when filled in, e.g. swick.naturebottled"
+    },
+    {
+      "type": "url",
+      "id": "instagram_url",
+      "label": "Profile link",
+      "info": "Defaults to instagram.com/handle."
+    },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "color",
+      "id": "background",
+      "label": "Background colour",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Accessibility labels"
+    },
+    {
+      "type": "text",
+      "id": "label_mute",
+      "label": "Mute button label",
+      "default": "Mute video"
+    },
+    {
+      "type": "text",
+      "id": "label_unmute",
+      "label": "Unmute button label",
+      "default": "Unmute video"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "reel",
+      "name": "Reel",
+      "settings": [
+        {
+          "type": "video",
+          "id": "video",
+          "label": "Video",
+          "info": "Vertical 9:16 MP4, 5–20 seconds. Plays muted and looping."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Poster image",
+          "info": "Shown before the video loads. Defaults to the video's first frame."
+        },
+        {
+          "type": "text",
+          "id": "caption",
+          "label": "Caption",
+          "default": "Lavender room mist"
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product",
+          "info": "Adds a product chip with title and price."
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link",
+          "info": "Makes the reel clickable. Defaults to the product."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Swick reels",
+      "blocks": [
+        { "type": "reel", "settings": { "caption": "Lavender room mist" } },
+        { "type": "reel", "settings": { "caption": "Pure bhimseni camphor" } },
+        { "type": "reel", "settings": { "caption": "Jasmine bloom" } },
+        { "type": "reel", "settings": { "caption": "Linen spray" } },
+        { "type": "reel", "settings": { "caption": "Car freshener" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

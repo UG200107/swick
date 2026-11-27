@@ -1,0 +1,773 @@
+{%- doc -%}
+  Swick filter + sort UI shared by the collection and search pages. Owns the CSS for the
+  sticky Filter/Sort bar, the filter sheet (combinable chip filters with brand icons and
+  scent colours), the quick-filter chip row and the active-filter pills.
+  It is one plain GET form, so it works without JavaScript. Values in the same filter
+  combine with OR, different filters combine with AND (Shopify storefront filtering), so
+  shoppers can club e.g. "Room Spray" + "Lavender" + "Bedroom".
+  swick.js: sort auto-submits, empty fields are skipped, and the apply button shows a live
+  "Show N results" count fetched through the Section Rendering API.
+
+  @param {object} results - The `collection` or `search` object (needs .filters, .sort_options, .sort_by).
+  @param {string} base_url - Where the form submits, e.g. collection.url or routes.search_url.
+  @param {string} clear_url - Link that removes all filters (keeps sort / search terms).
+  @param {number} results_count - Number of matching products, for the live count.
+  @param {string} section_id - section.id, for unique ids and the live count request.
+  @param {boolean} enable_filtering - Show the Filter button and sheet.
+  @param {boolean} enable_sorting - Show the sort select.
+  @param {string} [quick_filters] - Comma-separated filter labels shown as one-tap chips, e.g. "Category, Fragrance".
+  @param {string} [show_results_label] - Apply button text; [count] is replaced by the live count.
+  @param {string} [terms] - Search terms; adds the hidden search fields.
+
+  @example
+  {% render 'swick-filters', results: collection, base_url: collection.url, clear_url: clear_url, results_count: collection.products_count, section_id: section.id, enable_filtering: true, enable_sorting: true, quick_filters: 'Category, Fragrance' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign sort_by = results.sort_by | default: results.default_sort_by
+  assign apply_label = show_results_label | default: 'Show results ([count])'
+  assign apply_text = apply_label | replace: '[count]', results_count
+  assign quick_list = quick_filters | downcase | split: ','
+  assign quick_labels = ''
+  for q in quick_list
+    assign q_clean = q | strip
+    assign quick_labels = quick_labels | append: '|' | append: q_clean | append: '|'
+  endfor
+
+  assign active_count = 0
+  for filter in results.filters
+    if filter.type == 'price_range'
+      if filter.min_value.value != null or filter.max_value.value != null
+        assign active_count = active_count | plus: 1
+      endif
+    else
+      assign active_count = active_count | plus: filter.active_values.size
+    endif
+  endfor
+-%}
+
+<span hidden data-swick-result-count="{{ results_count }}"></span>
+
+{%- if enable_filtering or enable_sorting -%}
+  <form
+    action="{{ base_url }}"
+    method="get"
+    class="swick-flt__form"
+    data-swick-autosubmit
+    data-swick-live-count="{{ section_id }}"
+  >
+    {%- if terms != blank -%}
+      <input type="hidden" name="q" value="{{ terms | escape }}">
+      <input type="hidden" name="type" value="product">
+      <input type="hidden" name="options[prefix]" value="last">
+    {%- endif -%}
+    <div class="swick-flt__bar">
+      {%- if enable_filtering and results.filters.size > 0 -%}
+        <details class="swick-flt__filter" data-swick-sheet>
+          <summary class="swick-flt__btn">
+            {%- render 'swick-icon', icon: 'filter' -%}
+            <span>{{ 'blocks.filter' | t }}</span>
+            {%- if active_count > 0 -%}
+              <span class="swick-flt__badge">{{ active_count }}</span>
+            {%- endif -%}
+          </summary>
+          <div class="swick-flt__sheet" role="group" aria-label="{{ 'content.filters' | t }}">
+            <div class="swick-flt__sheet-head">
+              <p class="swick-flt__sheet-title">{{ 'content.filters' | t }}</p>
+              <button type="button" class="swick-flt__close" data-swick-sheet-close aria-label="{{ 'actions.close' | t }}">
+                {%- render 'swick-icon', icon: 'close' -%}
+              </button>
+            </div>
+            <div class="swick-flt__sheet-body">
+              {%- for filter in results.filters -%}
+                {%- liquid
+                  assign group_open = false
+                  if forloop.index <= 3 or filter.active_values.size > 0
+                    assign group_open = true
+                  endif
+                  if filter.type == 'price_range' and filter.min_value.value != null
+                    assign group_open = true
+                  endif
+                -%}
+                <details class="swick-flt__group"{% if group_open %} open{% endif %}>
+                  <summary class="swick-flt__group-title">
+                    <span>{{ filter.label | escape }}</span>
+                    {%- if filter.active_values.size > 0 -%}
+                      <span class="swick-flt__group-count">{{ filter.active_values.size }}</span>
+                    {%- endif -%}
+                  </summary>
+                  {%- case filter.type -%}
+                    {%- when 'price_range' -%}
+                      {%- assign range_max = filter.range_max | money_without_currency | remove: ',' -%}
+                      <div class="swick-flt__price">
+                        <label class="swick-flt__price-field">
+                          <span class="swick-visually-hidden">{{ filter.label | escape }} min</span>
+                          <span aria-hidden="true">{{ cart.currency.symbol }}</span>
+                          <input
+                            type="number"
+                            inputmode="numeric"
+                            name="{{ filter.min_value.param_name }}"
+                            value="{% if filter.min_value.value %}{{ filter.min_value.value | money_without_currency | remove: ',' }}{% endif %}"
+                            placeholder="0"
+                            min="0"
+                            max="{{ range_max }}"
+                          >
+                        </label>
+                        <span class="swick-flt__price-sep">{{ 'fields.separator' | t }}</span>
+                        <label class="swick-flt__price-field">
+                          <span class="swick-visually-hidden">{{ filter.label | escape }} max</span>
+                          <span aria-hidden="true">{{ cart.currency.symbol }}</span>
+                          <input
+                            type="number"
+                            inputmode="numeric"
+                            name="{{ filter.max_value.param_name }}"
+                            value="{% if filter.max_value.value %}{{ filter.max_value.value | money_without_currency | remove: ',' }}{% endif %}"
+                            placeholder="{{ range_max }}"
+                            min="0"
+                            max="{{ range_max }}"
+                          >
+                        </label>
+                      </div>
+                    {%- else -%}
+                      <ul class="swick-flt__chips" role="list">
+                        {%- for value in filter.values -%}
+                          {%- assign opt_id = 'SwickF-' | append: section_id | append: '-' | append: forloop.parentloop.index | append: '-' | append: forloop.index -%}
+                          <li>
+                            <input
+                              type="checkbox"
+                              id="{{ opt_id }}"
+                              class="swick-flt__check"
+                              name="{{ value.param_name }}"
+                              value="{{ value.value }}"
+                              {% if value.active %}
+                                checked
+                              {% endif %}
+                              {% if value.count == 0 and value.active == false %}
+                                disabled
+                              {% endif %}
+                            >
+                            <label for="{{ opt_id }}" class="swick-flt__chip">
+                              {%- render 'swick-filter-visual', value: value -%}
+                              <span class="swick-flt__chip-label">{{ value.label | escape }}</span>
+                              <span class="swick-flt__chip-count">{{ value.count }}</span>
+                            </label>
+                          </li>
+                        {%- endfor -%}
+                      </ul>
+                  {%- endcase -%}
+                </details>
+              {%- endfor -%}
+            </div>
+            <div class="swick-flt__sheet-foot">
+              <a href="{{ clear_url }}" class="swick-flt__clear">{{ 'actions.clear_all' | t }}</a>
+              <button type="submit" class="swick-flt__apply" aria-live="polite" data-swick-apply data-label="{{ apply_label | escape }}">
+                {{- apply_text | escape -}}
+              </button>
+            </div>
+          </div>
+        </details>
+      {%- endif -%}
+
+      {%- if enable_sorting -%}
+        <label class="swick-flt__sort">
+          <span class="swick-flt__sort-label">{{ 'actions.sort' | t }}</span>
+          <select name="sort_by" class="swick-flt__select" data-swick-autosubmit-field>
+            {%- for option in results.sort_options -%}
+              <option
+                value="{{ option.value }}"
+                {% if option.value == sort_by %}
+                  selected
+                {% endif %}
+              >
+                {{ option.name | escape }}
+              </option>
+            {%- endfor -%}
+          </select>
+        </label>
+        <button type="submit" class="swick-flt__sort-go" data-swick-nojs>{{ 'actions.apply' | t }}</button>
+      {%- endif -%}
+    </div>
+  </form>
+{%- endif -%}
+
+{%- comment -%} Quick filters: one-tap chips that add/remove a value and keep every other active filter. {%- endcomment -%}
+{%- if enable_filtering and quick_labels != '' -%}
+  {%- capture quick_chips -%}
+    {%- for filter in results.filters -%}
+      {%- assign key = filter.label | downcase | strip | prepend: '|' | append: '|' -%}
+      {%- unless quick_labels contains key -%}{%- continue -%}{%- endunless -%}
+      {%- if filter.type == 'price_range' -%}{%- continue -%}{%- endif -%}
+      {%- for value in filter.values -%}
+        {%- if value.count == 0 and value.active == false -%}{%- continue -%}{%- endif -%}
+        <li>
+          <a
+            href="{% if value.active %}{{ value.url_to_remove }}{% else %}{{ value.url_to_add }}{% endif %}"
+            class="swick-flt__quick{% if value.active %} is-active{% endif %}"
+            {% if value.active %}
+              aria-current="true"
+            {% endif %}
+          >
+            {%- render 'swick-filter-visual', value: value -%}
+            <span>{{ value.label | escape }}</span>
+            {%- if value.active -%}
+              {%- render 'swick-icon', icon: 'close' -%}
+              <span class="swick-visually-hidden">({{ 'actions.clear' | t }})</span>
+            {%- endif -%}
+          </a>
+        </li>
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- if quick_chips != blank -%}
+    <ul class="swick-flt__quicks" role="list" aria-label="{{ 'content.filters' | t }}">
+      {{ quick_chips }}
+    </ul>
+  {%- endif -%}
+{%- endif -%}
+
+{%- if active_count > 0 -%}
+  <ul class="swick-flt__pills" role="list" aria-label="{{ 'content.filters' | t }}">
+    {%- for filter in results.filters -%}
+      {%- if filter.type == 'price_range' -%}
+        {%- if filter.min_value.value != null or filter.max_value.value != null -%}
+          <li>
+            <a href="{{ filter.url_to_remove }}" class="swick-flt__pill">
+              {{- filter.min_value.value | default: 0 | money_without_trailing_zeros }} – {{ filter.max_value.value | default: filter.range_max | money_without_trailing_zeros -}}
+              {%- render 'swick-icon', icon: 'close' -%}
+              <span class="swick-visually-hidden">{{ 'actions.clear' | t }}</span>
+            </a>
+          </li>
+        {%- endif -%}
+      {%- else -%}
+        {%- for value in filter.active_values -%}
+          <li>
+            <a href="{{ value.url_to_remove }}" class="swick-flt__pill">
+              <span class="swick-flt__pill-group">{{ filter.label | escape }}:</span>
+              {{- value.label | escape -}}
+              {%- render 'swick-icon', icon: 'close' -%}
+              <span class="swick-visually-hidden">{{ 'actions.clear' | t }}</span>
+            </a>
+          </li>
+        {%- endfor -%}
+      {%- endif -%}
+    {%- endfor -%}
+    <li>
+      <a href="{{ clear_url }}" class="swick-flt__pill swick-flt__pill--clear">{{ 'actions.clear_all' | t }}</a>
+    </li>
+  </ul>
+{%- endif -%}
+
+{% stylesheet %}
+  .swick-flt__form {
+    display: contents;
+  }
+
+  /* Filter / Sort bar sticks just under the header. */
+  .swick-flt__bar {
+    position: sticky;
+    inset-block-start: calc(var(--header-height, 60px) - 1px);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 14px calc(-1 * var(--swick-gutter, 16px)) 0;
+    padding: 10px var(--swick-gutter, 16px);
+    border-block: 1px solid var(--swick-line, #e4e4e4);
+    background-color: #fff;
+  }
+
+  /* While the filter sheet is open, lift the bar (and the sheet inside it) above the header and bottom nav. */
+  .swick-flt__bar:has(.swick-flt__filter[open]) {
+    z-index: 100;
+  }
+
+  .swick-flt__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--swick-line, #e4e4e4);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .swick-flt__btn::-webkit-details-marker {
+    display: none;
+  }
+
+  .swick-flt__btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .swick-flt__btn:focus-visible,
+  .swick-flt__select:focus-visible,
+  .swick-flt__quick:focus-visible,
+  .swick-flt__pill:focus-visible {
+    outline: 2px solid #617246;
+    outline-offset: 2px;
+  }
+
+  .swick-flt__badge,
+  .swick-flt__group-count {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: #617246;
+    color: #fff;
+    font-size: 11px;
+  }
+
+  .swick-flt__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-inline-start: auto;
+    font-size: 13px;
+  }
+
+  .swick-flt__sort-label {
+    color: var(--swick-muted, #6b6b6b);
+  }
+
+  .swick-flt__select {
+    max-width: 170px;
+    min-height: 40px;
+    padding: 0 30px 0 12px;
+    border: 1px solid var(--swick-line, #e4e4e4);
+    border-radius: 999px;
+    background: #fff
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23617246' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 10px center / 14px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: inherit;
+    text-overflow: ellipsis;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  [dir='rtl'] .swick-flt__select {
+    padding: 0 12px 0 30px;
+    background-position: left 10px center;
+  }
+
+  .swick-flt__sort-go {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background-color: #617246;
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+  }
+
+  /* Sheet: bottom sheet on mobile, side panel from 750px. Plain <details>: works without JS. */
+  .swick-flt__sheet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    max-height: 88dvh;
+    border-radius: 20px 20px 0 0;
+    background-color: #fff;
+    box-shadow: 0 -10px 40px rgb(0 0 0 / 0.18);
+    animation: swick-flt-up 0.25s ease;
+  }
+
+  .swick-flt__filter[open] > summary::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    background-color: rgb(0 0 0 / 0.35);
+    cursor: default;
+  }
+
+  @keyframes swick-flt-up {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+
+  .swick-flt__sheet-head,
+  .swick-flt__sheet-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+  }
+
+  .swick-flt__sheet-head {
+    border-block-end: 1px solid var(--swick-line, #e4e4e4);
+  }
+
+  .swick-flt__sheet-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .swick-flt__close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--swick-soft, #f2f2f2);
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .swick-flt__close svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .swick-flt__sheet-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 18px 8px;
+  }
+
+  .swick-flt__sheet-foot {
+    border-block-start: 1px solid var(--swick-line, #e4e4e4);
+    padding-block-end: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .swick-flt__group {
+    border-block-end: 1px solid var(--swick-line, #e4e4e4);
+  }
+
+  .swick-flt__group-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 50px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .swick-flt__group-title::-webkit-details-marker {
+    display: none;
+  }
+
+  .swick-flt__group-title::after {
+    content: '+';
+    margin-inline-start: auto;
+    font-size: 20px;
+    font-weight: 300;
+  }
+
+  .swick-flt__group[open] > .swick-flt__group-title::after {
+    content: '–';
+  }
+
+  /* Combinable chips — tap several, across groups, then "Show results". */
+  .swick-flt__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0 0 16px;
+    list-style: none;
+  }
+
+  .swick-flt__check {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .swick-flt__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px 0 10px;
+    border: 1px solid var(--swick-line, #e4e4e4);
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .swick-flt__chip-label {
+    overflow-wrap: anywhere;
+  }
+
+  .swick-flt__chip-count {
+    font-size: 11px;
+    color: var(--swick-muted, #6b6b6b);
+  }
+
+  .swick-flt__check:checked + .swick-flt__chip {
+    border-color: #617246;
+    background-color: #617246;
+    color: #fff;
+  }
+
+  .swick-flt__check:checked + .swick-flt__chip .swick-flt__chip-count {
+    color: rgb(255 255 255 / 0.75);
+  }
+
+  .swick-flt__check:focus-visible + .swick-flt__chip {
+    outline: 2px solid #617246;
+    outline-offset: 2px;
+  }
+
+  .swick-flt__check:disabled + .swick-flt__chip {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Value visuals: icon, colour dot or swatch image. */
+  .swick-fv {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    overflow: hidden;
+    border-radius: 50%;
+  }
+
+  .swick-fv--dot {
+    background-color: var(--swick-fv);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  }
+
+  .swick-fv--icon {
+    background-color: #eef1e8;
+    color: #617246;
+  }
+
+  .swick-fv--icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .swick-fv--img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .swick-flt__check:checked + .swick-flt__chip .swick-fv--icon,
+  .swick-flt__quick.is-active .swick-fv--icon {
+    background-color: rgb(255 255 255 / 0.2);
+    color: #fff;
+  }
+
+  .swick-flt__price {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-block-end: 16px;
+  }
+
+  .swick-flt__price-field {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 12px;
+    border: 1px solid var(--swick-line, #e4e4e4);
+    border-radius: 12px;
+  }
+
+  .swick-flt__price-field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+  }
+
+  .swick-flt__price-field:focus-within {
+    border-color: #617246;
+  }
+
+  .swick-flt__price-sep {
+    font-size: 13px;
+    color: var(--swick-muted, #6b6b6b);
+  }
+
+  .swick-flt__clear {
+    font-size: 14px;
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+
+  .swick-flt__apply {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 999px;
+    background-color: #617246;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .swick-flt__apply[aria-busy='true'] {
+    opacity: 0.7;
+  }
+
+  /* Quick filters: a scrollable row of one-tap chips under the bar. */
+  .swick-flt__quicks {
+    display: flex;
+    gap: 8px;
+    margin: 12px calc(-1 * var(--swick-gutter, 16px)) 0;
+    padding: 2px var(--swick-gutter, 16px);
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+
+  .swick-flt__quicks::-webkit-scrollbar {
+    display: none;
+  }
+
+  .swick-flt__quicks > li {
+    flex: none;
+  }
+
+  .swick-flt__quick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px 0 9px;
+    border: 1px solid var(--swick-line, #e4e4e4);
+    border-radius: 999px;
+    background-color: #fff;
+    font-size: 13px;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .swick-flt__quick.is-active {
+    border-color: #617246;
+    background-color: #617246;
+    color: #fff;
+  }
+
+  .swick-flt__quick > svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .swick-flt__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swick-flt__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background-color: #eef1e8;
+    font-size: 13px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .swick-flt__pill-group {
+    color: var(--swick-muted, #6b6b6b);
+  }
+
+  .swick-flt__pill svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .swick-flt__pill--clear {
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .swick-flt__bar {
+      margin-inline: 0;
+      padding-inline: 0;
+      border-block-start: 0;
+    }
+
+    .swick-flt__quicks {
+      flex-wrap: wrap;
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+
+    .swick-flt__sheet {
+      inset: 0 auto 0 0;
+      width: min(420px, 90vw);
+      max-height: none;
+      border-radius: 0;
+      animation-name: swick-flt-side;
+    }
+
+    [dir='rtl'] .swick-flt__sheet {
+      inset: 0 0 0 auto;
+    }
+
+    @keyframes swick-flt-side {
+      from {
+        transform: translateX(-24px);
+        opacity: 0;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .swick-flt__sheet {
+      animation: none;
+    }
+
+    .swick-flt__chip {
+      transition: none;
+    }
+  }
+{% endstylesheet %}

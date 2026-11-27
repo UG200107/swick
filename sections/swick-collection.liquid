@@ -13,17 +13,12 @@
   assign s = section.settings
   assign per_page = s.products_per_page
   assign sort_by = collection.sort_by | default: collection.default_sort_by
-  assign active_count = 0
+  assign has_active = false
   for filter in collection.filters
-    if filter.type == 'price_range'
-      if filter.min_value.value != null or filter.max_value.value != null
-        assign active_count = active_count | plus: 1
-      endif
-    else
-      assign active_count = active_count | plus: filter.active_values.size
+    if filter.active_values.size > 0 or filter.min_value.value != null or filter.max_value.value != null
+      assign has_active = true
     endif
   endfor
-  assign form_id = 'SwickCollForm-' | append: section.id
 -%}
 
 {% render 'swick-assets' %}
@@ -58,150 +53,20 @@
     </nav>
   {%- endif -%}
 
-  {%- if s.enable_filtering or s.enable_sorting -%}
-    <form id="{{ form_id }}" action="{{ collection.url }}" method="get" class="swick-coll__form" data-swick-autosubmit>
-      <div class="swick-coll__bar">
-        {%- if s.enable_filtering and collection.filters.size > 0 -%}
-          <details class="swick-coll__filter" data-swick-sheet>
-            <summary class="swick-coll__btn">
-              {%- render 'swick-icon', icon: 'filter' -%}
-              <span>{{ 'blocks.filter' | t }}</span>
-              {%- if active_count > 0 -%}
-                <span class="swick-coll__badge">{{ active_count }}</span>
-              {%- endif -%}
-            </summary>
-            <div class="swick-coll__sheet" role="group" aria-label="{{ 'content.filters' | t }}">
-              <div class="swick-coll__sheet-head">
-                <p class="swick-coll__sheet-title">{{ 'content.filters' | t }}</p>
-                <button type="button" class="swick-coll__close" data-swick-sheet-close aria-label="{{ 'actions.close' | t }}">
-                  {%- render 'swick-icon', icon: 'close' -%}
-                </button>
-              </div>
-              <div class="swick-coll__sheet-body">
-                {%- for filter in collection.filters -%}
-                  <details class="swick-coll__group"{% if forloop.first or filter.active_values.size > 0 %} open{% endif %}>
-                    <summary class="swick-coll__group-title">{{ filter.label | escape }}</summary>
-                    {%- case filter.type -%}
-                      {%- when 'price_range' -%}
-                        <div class="swick-coll__price">
-                          <label class="swick-coll__price-field">
-                            <span class="swick-visually-hidden">{{ filter.label | escape }} min</span>
-                            <span aria-hidden="true">{{ cart.currency.symbol }}</span>
-                            <input
-                              type="number"
-                              inputmode="numeric"
-                              name="{{ filter.min_value.param_name }}"
-                              value="{% if filter.min_value.value %}{{ filter.min_value.value | money_without_currency | remove: ',' }}{% endif %}"
-                              placeholder="0"
-                              min="0"
-                              max="{{ filter.range_max | money_without_currency | remove: ',' }}"
-                            >
-                          </label>
-                          <span class="swick-coll__price-sep">{{ 'fields.separator' | t }}</span>
-                          <label class="swick-coll__price-field">
-                            <span class="swick-visually-hidden">{{ filter.label | escape }} max</span>
-                            <span aria-hidden="true">{{ cart.currency.symbol }}</span>
-                            <input
-                              type="number"
-                              inputmode="numeric"
-                              name="{{ filter.max_value.param_name }}"
-                              value="{% if filter.max_value.value %}{{ filter.max_value.value | money_without_currency | remove: ',' }}{% endif %}"
-                              placeholder="{{ filter.range_max | money_without_currency | remove: ',' }}"
-                              min="0"
-                              max="{{ filter.range_max | money_without_currency | remove: ',' }}"
-                            >
-                          </label>
-                        </div>
-                      {%- else -%}
-                        <ul class="swick-coll__opts">
-                          {%- for value in filter.values -%}
-                            {%- assign opt_id = 'SwickF-' | append: section.id | append: '-' | append: forloop.parentloop.index | append: '-' | append: forloop.index -%}
-                            <li>
-                              <input
-                                type="checkbox"
-                                id="{{ opt_id }}"
-                                class="swick-coll__check"
-                                name="{{ value.param_name }}"
-                                value="{{ value.value }}"
-                                {% if value.active %}
-                                  checked
-                                {% endif %}
-                                {% if value.count == 0 and value.active == false %}
-                                  disabled
-                                {% endif %}
-                              >
-                              <label for="{{ opt_id }}" class="swick-coll__opt">
-                                <span class="swick-coll__box" aria-hidden="true">{%- render 'swick-icon', icon: 'check' -%}</span>
-                                <span class="swick-coll__opt-label">{{ value.label | escape }}</span>
-                                <span class="swick-coll__opt-count">{{ value.count }}</span>
-                              </label>
-                            </li>
-                          {%- endfor -%}
-                        </ul>
-                    {%- endcase -%}
-                  </details>
-                {%- endfor -%}
-              </div>
-              <div class="swick-coll__sheet-foot">
-                <a href="{{ collection.url }}?sort_by={{ sort_by }}" class="swick-coll__clear">{{ 'actions.clear_all' | t }}</a>
-                <button type="submit" class="swick-coll__apply">{{ s.show_results_label | escape }}</button>
-              </div>
-            </div>
-          </details>
-        {%- endif -%}
-
-        {%- if s.enable_sorting -%}
-          <label class="swick-coll__sort">
-            <span class="swick-coll__sort-label">{{ 'actions.sort' | t }}</span>
-            <select name="sort_by" class="swick-coll__select" data-swick-autosubmit-field>
-              {%- for option in collection.sort_options -%}
-                <option
-                  value="{{ option.value }}"
-                  {% if option.value == sort_by %}
-                    selected
-                  {% endif %}
-                >
-                  {{ option.name | escape }}
-                </option>
-              {%- endfor -%}
-            </select>
-          </label>
-          <button type="submit" class="swick-coll__sort-go" data-swick-nojs>{{ 'actions.apply' | t }}</button>
-        {%- endif -%}
-      </div>
-    </form>
-  {%- endif -%}
-
-  {%- if active_count > 0 -%}
-    <ul class="swick-coll__pills" aria-label="{{ 'content.filters' | t }}">
-      {%- for filter in collection.filters -%}
-        {%- if filter.type == 'price_range' -%}
-          {%- if filter.min_value.value != null or filter.max_value.value != null -%}
-            <li>
-              <a href="{{ filter.url_to_remove }}" class="swick-coll__pill">
-                {{- filter.min_value.value | default: 0 | money_without_trailing_zeros }} – {{ filter.max_value.value | default: filter.range_max | money_without_trailing_zeros -}}
-                {%- render 'swick-icon', icon: 'close' -%}
-                <span class="swick-visually-hidden">{{ 'actions.clear' | t }}</span>
-              </a>
-            </li>
-          {%- endif -%}
-        {%- else -%}
-          {%- for value in filter.active_values -%}
-            <li>
-              <a href="{{ value.url_to_remove }}" class="swick-coll__pill">
-                {{- value.label | escape -}}
-                {%- render 'swick-icon', icon: 'close' -%}
-                <span class="swick-visually-hidden">{{ 'actions.clear' | t }}</span>
-              </a>
-            </li>
-          {%- endfor -%}
-        {%- endif -%}
-      {%- endfor -%}
-      <li>
-        <a href="{{ collection.url }}?sort_by={{ sort_by }}" class="swick-coll__pill swick-coll__pill--clear">{{ 'actions.clear_all' | t }}</a>
-      </li>
-    </ul>
-  {%- endif -%}
+  {%- liquid
+    assign clear_url = collection.url | append: '?sort_by=' | append: sort_by
+  -%}
+  {%- render 'swick-filters',
+    results: collection,
+    base_url: collection.url,
+    clear_url: clear_url,
+    results_count: collection.products_count,
+    section_id: section.id,
+    enable_filtering: s.enable_filtering,
+    enable_sorting: s.enable_sorting,
+    quick_filters: s.quick_filters,
+    show_results_label: s.show_results_label
+  -%}
 
   {%- paginate collection.products by per_page -%}
     {%- if collection.products.size > 0 -%}
@@ -223,7 +88,7 @@
         {%- liquid
           assign shown = paginate.current_offset | plus: collection.products.size
         -%}
-        <nav class="swick-coll__more" aria-label="{{ 'content.pagination.page' | t: page: paginate.current_page }}">
+        <nav class="swick-coll__more" data-swick-more="SwickCollGrid-{{ section.id }}" aria-label="{{ 'content.pagination.page' | t: page: paginate.current_page }}">
           <p class="swick-coll__progress" data-swick-progress>
             {{ s.progress_label | replace: '[shown]', shown | replace: '[total]', paginate.items }}
           </p>
@@ -251,7 +116,7 @@
     {%- else -%}
       <div class="swick-coll__empty">
         {%- render 'swick-icon', icon: 'bottle', class: 'swick-coll__empty-icon' -%}
-        {%- if active_count > 0 -%}
+        {%- if has_active -%}
           <p class="swick-coll__empty-title">{{ 'content.no_results_found' | t }}</p>
           <a href="{{ collection.url }}" class="swick-coll__apply">{{ 'actions.clear_all' | t }}</a>
         {%- else -%}
@@ -337,338 +202,6 @@
     color: #fff;
   }
 
-  /* Filter / Sort bar sticks just under the header. */
-  .swick-coll__bar {
-    position: sticky;
-    inset-block-start: calc(var(--header-height, 60px) - 1px);
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 14px calc(-1 * var(--swick-gutter, 16px)) 0;
-    padding: 10px var(--swick-gutter, 16px);
-    border-block: 1px solid var(--swick-line, #e4e4e4);
-    background-color: #fff;
-  }
-
-  /* While the filter sheet is open, lift the bar (and the sheet inside it) above the header and bottom nav. */
-  .swick-coll__bar:has(.swick-coll__filter[open]) {
-    z-index: 100;
-  }
-
-  .swick-coll__form {
-    display: contents;
-  }
-
-  .swick-coll__btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 0 14px;
-    border: 1px solid var(--swick-line, #e4e4e4);
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 600;
-    list-style: none;
-    cursor: pointer;
-  }
-
-  .swick-coll__btn::-webkit-details-marker {
-    display: none;
-  }
-
-  .swick-coll__btn svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .swick-coll__btn:focus-visible,
-  .swick-coll__select:focus-visible {
-    outline: 2px solid var(--swick-coll-olive);
-    outline-offset: 2px;
-  }
-
-  .swick-coll__badge {
-    display: grid;
-    place-items: center;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background-color: var(--swick-coll-olive);
-    color: #fff;
-    font-size: 11px;
-  }
-
-  .swick-coll__sort {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-inline-start: auto;
-    min-width: 0;
-    font-size: 13px;
-  }
-
-  .swick-coll__sort-label {
-    color: var(--swick-muted, #6b6b6b);
-  }
-
-  .swick-coll__select {
-    max-width: 170px;
-    min-height: 40px;
-    padding: 0 30px 0 12px;
-    border: 1px solid var(--swick-line, #e4e4e4);
-    border-radius: 999px;
-    background: #fff
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23617246' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-      no-repeat right 10px center / 14px;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: inherit;
-    text-overflow: ellipsis;
-    -webkit-appearance: none;
-    appearance: none;
-  }
-
-  [dir='rtl'] .swick-coll__select {
-    padding: 0 12px 0 30px;
-    background-position: left 10px center;
-  }
-
-  .swick-coll__sort-go {
-    min-height: 40px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: 999px;
-    background-color: var(--swick-coll-olive);
-    color: #fff;
-    font: inherit;
-    font-size: 13px;
-  }
-
-  /* Filter bottom sheet (mobile) / side panel (desktop). Plain <details>: works without JS. */
-  .swick-coll__sheet {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 60;
-    display: flex;
-    flex-direction: column;
-    max-height: 85dvh;
-    border-radius: 20px 20px 0 0;
-    background-color: #fff;
-    box-shadow: 0 -10px 40px rgb(0 0 0 / 0.18);
-    animation: swick-coll-up 0.25s ease;
-  }
-
-  .swick-coll__filter[open] > summary::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 59;
-    background-color: rgb(0 0 0 / 0.35);
-    cursor: default;
-  }
-
-  @keyframes swick-coll-up {
-    from {
-      transform: translateY(24px);
-      opacity: 0;
-    }
-  }
-
-  .swick-coll__sheet-head,
-  .swick-coll__sheet-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 14px 18px;
-  }
-
-  .swick-coll__sheet-head {
-    border-block-end: 1px solid var(--swick-line, #e4e4e4);
-  }
-
-  .swick-coll__sheet-title {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-
-  .swick-coll__close {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: var(--swick-soft, #f2f2f2);
-    color: inherit;
-    cursor: pointer;
-  }
-
-  .swick-coll__close svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .swick-coll__sheet-body {
-    flex: 1 1 auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 4px 18px;
-  }
-
-  .swick-coll__sheet-foot {
-    border-block-start: 1px solid var(--swick-line, #e4e4e4);
-    padding-block-end: calc(14px + env(safe-area-inset-bottom));
-  }
-
-  .swick-coll__group {
-    border-block-end: 1px solid var(--swick-line, #e4e4e4);
-  }
-
-  .swick-coll__group-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 48px;
-    font-size: 14px;
-    font-weight: 600;
-    list-style: none;
-    cursor: pointer;
-  }
-
-  .swick-coll__group-title::-webkit-details-marker {
-    display: none;
-  }
-
-  .swick-coll__group-title::after {
-    content: '+';
-    font-size: 20px;
-    font-weight: 300;
-  }
-
-  .swick-coll__group[open] > .swick-coll__group-title::after {
-    content: '–';
-  }
-
-  .swick-coll__opts {
-    display: grid;
-    gap: 2px;
-    margin: 0;
-    padding: 0 0 12px;
-    list-style: none;
-  }
-
-  .swick-coll__check {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .swick-coll__opt {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 40px;
-    font-size: 14px;
-    cursor: pointer;
-  }
-
-  .swick-coll__box {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border: 1.5px solid #b9bfb0;
-    border-radius: 6px;
-    color: transparent;
-  }
-
-  .swick-coll__box svg {
-    width: 14px;
-    height: 14px;
-    stroke-width: 2.4;
-  }
-
-  .swick-coll__check:checked + .swick-coll__opt .swick-coll__box {
-    border-color: var(--swick-coll-olive);
-    background-color: var(--swick-coll-olive);
-    color: #fff;
-  }
-
-  .swick-coll__check:focus-visible + .swick-coll__opt .swick-coll__box {
-    outline: 2px solid var(--swick-coll-olive);
-    outline-offset: 2px;
-  }
-
-  .swick-coll__check:disabled + .swick-coll__opt {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .swick-coll__opt-label {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .swick-coll__opt-count {
-    font-size: 12px;
-    color: var(--swick-muted, #6b6b6b);
-  }
-
-  .swick-coll__price {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-block-end: 14px;
-  }
-
-  .swick-coll__price-field {
-    display: flex;
-    flex: 1 1 0;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    padding: 0 12px;
-    border: 1px solid var(--swick-line, #e4e4e4);
-    border-radius: 12px;
-  }
-
-  .swick-coll__price-field input {
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 16px;
-    outline: none;
-  }
-
-  .swick-coll__price-field:focus-within {
-    border-color: var(--swick-coll-olive);
-  }
-
-  .swick-coll__price-sep {
-    font-size: 13px;
-    color: var(--swick-muted, #6b6b6b);
-  }
-
-  .swick-coll__clear {
-    font-size: 14px;
-    color: inherit;
-    text-underline-offset: 3px;
-  }
-
   .swick-coll__apply {
     display: inline-flex;
     align-items: center;
@@ -686,39 +219,6 @@
     text-decoration: none;
     text-transform: uppercase;
     cursor: pointer;
-  }
-
-  .swick-coll__pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 12px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .swick-coll__pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 34px;
-    padding: 0 12px;
-    border-radius: 999px;
-    background-color: #eef1e8;
-    font-size: 13px;
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .swick-coll__pill svg {
-    width: 14px;
-    height: 14px;
-  }
-
-  .swick-coll__pill--clear {
-    background: none;
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 
   .swick-coll__grid {
@@ -826,34 +326,9 @@
       padding-inline: 0;
     }
 
-    .swick-coll__bar {
-      margin-inline: 0;
-      padding-inline: 0;
-      border-block-start: 0;
-    }
-
     .swick-coll__grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 32px 16px;
-    }
-
-    .swick-coll__sheet {
-      inset: 0 auto 0 0;
-      width: min(400px, 90vw);
-      max-height: none;
-      border-radius: 0;
-      animation-name: swick-coll-side;
-    }
-
-    [dir='rtl'] .swick-coll__sheet {
-      inset: 0 0 0 auto;
-    }
-
-    @keyframes swick-coll-side {
-      from {
-        transform: translateX(-24px);
-        opacity: 0;
-      }
     }
   }
 
@@ -863,11 +338,6 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .swick-coll__sheet {
-      animation: none;
-    }
-  }
 {% endstylesheet %}
 
 {% schema %}
@@ -927,6 +397,13 @@
       "default": true
     },
     {
+      "type": "text",
+      "id": "quick_filters",
+      "label": "Quick filters",
+      "info": "Filter names (as set in Search & Discovery) shown as one-tap chips above the products, comma-separated.",
+      "default": "Category, Fragrance, Space"
+    },
+    {
       "type": "header",
       "content": "Labels"
     },
@@ -946,7 +423,8 @@
       "type": "text",
       "id": "show_results_label",
       "label": "Apply filters",
-      "default": "Show results"
+      "info": "Use [count] for the live number of matching products.",
+      "default": "Show results ([count])"
     },
     {
       "type": "text",

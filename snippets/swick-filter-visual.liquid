@@ -1,0 +1,89 @@
+{%- doc -%}
+  Small visual for a filter value so shoppers recognise it at a glance: a Shopify swatch
+  (colour or image) when the value has one, otherwise a Swick icon for known categories and
+  spaces, or a colour dot for known fragrances. Matching is by keyword in the label, so
+  "Lavender Room Spray", "French Lavender" and "Lavender" all get the lavender dot.
+  Prints nothing for values it doesn't recognise.
+
+  @param {object} value - A filter_value from collection.filters / search.filters.
+
+  @example
+  {% render 'swick-filter-visual', value: value %}
+{%- enddoc -%}
+
+{%- liquid
+  assign label = value.label | downcase
+  assign icon = ''
+  assign dot = ''
+
+  # Categories / formats
+  if label contains 'blend' or label contains 'herbal camphor'
+    assign icon = 'leaf'
+  elsif label contains 'camphor' or label contains 'kapoor' or label contains 'karpoor'
+    assign icon = 'camphor'
+  elsif label contains 'linen' or label contains 'fabric'
+    assign icon = 'linen'
+  elsif label contains 'spray' or label contains 'mist' or label contains 'freshener'
+    assign icon = 'spray'
+  elsif label contains 'oil' or label contains 'diffuser'
+    assign icon = 'oil'
+  elsif label contains 'temple' or label contains 'pooja' or label contains 'puja' or label contains 'mandir' or label contains 'dhoop' or label contains 'incense'
+    assign icon = 'diya'
+  elsif label contains 'kit' or label contains 'trial' or label contains 'discovery' or label contains 'gift' or label contains 'combo'
+    assign icon = 'gift'
+  # Spaces
+  elsif label contains 'bed'
+    assign icon = 'bed'
+  elsif label contains 'bath' or label contains 'washroom' or label contains 'toilet'
+    assign icon = 'bath'
+  elsif label contains 'living' or label contains 'drawing' or label contains 'sofa' or label contains 'lounge'
+    assign icon = 'sofa'
+  elsif label contains 'car'
+    assign icon = 'car'
+  elsif label contains 'home' or label contains 'office'
+    assign icon = 'home'
+  endif
+
+  # Fragrances (only when no category/space icon matched)
+  if icon == ''
+    if label contains 'lavender'
+      assign dot = '#9B8EC4'
+    elsif label contains 'rose' or label contains 'gulab'
+      assign dot = '#D98A9C'
+    elsif label contains 'jasmine' or label contains 'mogra'
+      assign dot = '#E9EFD8'
+    elsif label contains 'sandal' or label contains 'chandan'
+      assign dot = '#C8A27A'
+    elsif label contains 'ocean' or label contains 'aqua' or label contains 'marine' or label contains 'breeze'
+      assign dot = '#7FB2CF'
+    elsif label contains 'lemon' or label contains 'citrus' or label contains 'orange'
+      assign dot = '#E6D25C'
+    elsif label contains 'mint' or label contains 'eucalyptus' or label contains 'tulsi' or label contains 'basil'
+      assign dot = '#8FBFA5'
+    elsif label contains 'oud' or label contains 'wood' or label contains 'cedar'
+      assign dot = '#7A5A43'
+    elsif label contains 'vanilla' or label contains 'musk'
+      assign dot = '#EEDDB8'
+    elsif label contains 'floral'
+      assign dot = '#E7A9B8'
+    elsif label contains 'fresh'
+      assign dot = '#A8D3DE'
+    elsif label contains 'herbal' or label contains 'green'
+      assign dot = '#9DB37A'
+    elsif label contains 'spic'
+      assign dot = '#C9773F'
+    endif
+  endif
+-%}
+
+{%- if value.swatch.image -%}
+  <span class="swick-fv swick-fv--img" aria-hidden="true">
+    {{- value.swatch.image | image_url: width: 48 | image_tag: alt: '', width: 24, height: 24, loading: 'lazy' -}}
+  </span>
+{%- elsif value.swatch.color -%}
+  <span class="swick-fv swick-fv--dot" style="--swick-fv: {{ value.swatch.color }};" aria-hidden="true"></span>
+{%- elsif icon != '' -%}
+  <span class="swick-fv swick-fv--icon" aria-hidden="true">{%- render 'swick-icon', icon: icon -%}</span>
+{%- elsif dot != '' -%}
+  <span class="swick-fv swick-fv--dot" style="--swick-fv: {{ dot }};" aria-hidden="true"></span>
+{%- endif -%}
