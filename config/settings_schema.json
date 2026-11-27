@@ -2117,5 +2117,47 @@
         "default": "equal-width-buttons"
       }
     ]
+  },
+  {
+    "name": "Swick",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Free shipping bar"
+      },
+      {
+        "type": "paragraph",
+        "content": "Shown at the top of the cart drawer and cart page. Set to 0 to hide it."
+      },
+      {
+        "type": "number",
+        "id": "swick_free_shipping_threshold",
+        "label": "Free shipping from (₹)",
+        "default": 699
+      },
+      {
+        "type": "text",
+        "id": "swick_free_shipping_away",
+        "label": "Message while below",
+        "info": "Use [amount] for the amount still needed.",
+        "default": "You are [amount] away from free shipping"
+      },
+      {
+        "type": "text",
+        "id": "swick_free_shipping_done",
+        "label": "Message once unlocked",
+        "default": "Yay! You have unlocked free shipping"
+      },
+      {
+        "type": "header",
+        "content": "Wishlist"
+      },
+      {
+        "type": "url",
+        "id": "swick_wishlist_url",
+        "label": "Wishlist page",
+        "info": "Create a page with the \"wishlist\" template and link it here."
+      }
+    ]
   }
 ]

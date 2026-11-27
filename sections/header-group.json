@@ -14,30 +14,60 @@
     "header_announcements_9jGBFp": {
       "type": "header-announcements",
       "blocks": {
-        "announcement_BxgCk9": {
+        "swick_announce_1": {
           "type": "_announcement",
           "settings": {
-            "text": "Welcome to our store",
+            "text": "5% off on all selections",
             "font": "var(--font-subheading--family)",
             "font_size": "0.75rem",
-            "letter_spacing": "normal",
-            "case": "none"
+            "letter_spacing": "loose",
+            "case": "uppercase",
+            "link": "",
+            "text_color": "#FFFFFF"
+          },
+          "blocks": {}
+        },
+        "swick_announce_2": {
+          "type": "_announcement",
+          "settings": {
+            "text": "Free & fast shipping across India",
+            "font": "var(--font-subheading--family)",
+            "font_size": "0.75rem",
+            "letter_spacing": "loose",
+            "case": "uppercase",
+            "link": "",
+            "text_color": "#FFFFFF"
+          },
+          "blocks": {}
+        },
+        "swick_announce_3": {
+          "type": "_announcement",
+          "settings": {
+            "text": "7-day easy returns",
+            "font": "var(--font-subheading--family)",
+            "font_size": "0.75rem",
+            "letter_spacing": "loose",
+            "case": "uppercase",
+            "link": "",
+            "text_color": "#FFFFFF"
           },
           "blocks": {}
         }
       },
       "block_order": [
-        "announcement_BxgCk9"
+        "swick_announce_1",
+        "swick_announce_2",
+        "swick_announce_3"
       ],
       "name": "t:names.announcement_bar",
       "settings": {
         "speed": 5,
         "section_width": "page-width",
-        "background_color": "{{ settings.color_palette.background }}",
-        "divider_width": 1,
+        "background_color": "#617246",
+        "divider_width": 0,
         "divider_color": "{{ settings.color_palette.color2 }}",
-        "padding-block-start": 15,
-        "padding-block-end": 15
+        "padding-block-start": 9,
+        "padding-block-end": 9
       }
     },
     "header_section": {

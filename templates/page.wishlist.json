@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "wishlist": {
+      "type": "swick-wishlist",
+      "settings": {
+        "heading": "Your wishlist"
+      }
+    }
+  },
+  "order": [
+    "wishlist"
+  ]
+}

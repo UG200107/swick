@@ -1,7 +1,7 @@
 {%- doc -%}
   Thin-stroke (1.5px) monochrome icon set for Swick sections. Decorative: always aria-hidden.
 
-  @param {string} icon - heart | plus | chevron-left | chevron-right | home | menu | new | bag | store | search | user | bottle | camphor | spray | linen | diya | oil | leaf | gift | percent | return | truck | bed | bath | sofa | car | check | close
+  @param {string} icon - heart | plus | chevron-left | chevron-right | home | menu | new | bag | store | search | user | bottle | camphor | spray | linen | diya | oil | leaf | gift | percent | return | truck | bed | bath | sofa | car | check | close | filter | mail | phone | whatsapp | instagram | facebook | youtube
   @param {string} [class] - Extra class for the svg element.
 
   @example
@@ -74,6 +74,20 @@
       <path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 9.5h4l3 3.5v2.5h-7"/><circle cx="6.5" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/>
     {%- when 'check' -%}
       <path d="m5 12.5 4.5 4.5L19 7.5"/>
+    {%- when 'filter' -%}
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>
+    {%- when 'mail' -%}
+      <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>
+    {%- when 'phone' -%}
+      <path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>
+    {%- when 'whatsapp' -%}
+      <path d="M4 20l1.3-3.9A8.5 8.5 0 1 1 8 18.8L4 20Z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8a4 4 0 0 1-2.3-2.3l.8-1-1-2L9.5 8"/>
+    {%- when 'instagram' -%}
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>
+    {%- when 'facebook' -%}
+      <path d="M14 8h2.5V4.5H14A3.5 3.5 0 0 0 10.5 8v2.5H8V14h2.5v6.5H14V14h2.5l.5-3.5h-3V8.5A.5.5 0 0 1 14 8Z"/>
+    {%- when 'youtube' -%}
+      <rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9 5 3-5 3V9Z"/>
     {%- when 'close' -%}
       <path d="M6 6l12 12M18 6 6 18"/>
     {%- else -%}

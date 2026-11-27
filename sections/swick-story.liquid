@@ -1,0 +1,311 @@
+{%- comment -%}
+  Section contract.
+  Swick brand story ("About us"): a big uppercase statement with intro text and an optional
+  image, followed by "value" blocks (icon, title, text) in a 2-up / 4-up grid.
+  @example
+  <!-- templates/page.about.json → assign the "about" template to the About page -->
+{%- endcomment -%}
+
+{%- liquid
+  assign s = section.settings
+  assign heading = s.heading
+  if heading == blank and page
+    assign heading = page.title
+  endif
+-%}
+
+{% render 'swick-assets' %}
+
+<div class="swick-story">
+  <div class="swick-story__intro{% if s.image %} has-image{% endif %}">
+    <div class="swick-story__copy">
+      {%- if s.eyebrow != blank -%}
+        <p class="swick-story__eyebrow">{{ s.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h1 class="swick-story__title">{{ heading | escape }}</h1>
+      {%- if s.text != blank -%}
+        <div class="swick-story__text">{{ s.text }}</div>
+      {%- endif -%}
+      {%- if s.show_page_content and page.content != blank -%}
+        <div class="swick-story__text">{{ page.content }}</div>
+      {%- endif -%}
+      {%- if s.button_label != blank -%}
+        <a href="{{ s.button_link | default: routes.all_products_collection_url }}" class="swick-story__cta">{{ s.button_label | escape }}</a>
+      {%- endif -%}
+    </div>
+    {%- if s.image -%}
+      <div class="swick-story__media">
+        {{
+          s.image
+          | image_url: width: 1200
+          | image_tag:
+            widths: '400, 600, 800, 1000, 1200',
+            sizes: '(min-width: 750px) 50vw, 100vw',
+            loading: 'eager',
+            fetchpriority: 'high',
+            class: 'swick-story__img'
+        }}
+      </div>
+    {%- endif -%}
+  </div>
+
+  {%- if section.blocks.size > 0 -%}
+    <ul class="swick-story__values" role="list">
+      {%- for block in section.blocks -%}
+        <li class="swick-story__value" {{ block.shopify_attributes }}>
+          <span class="swick-story__icon" aria-hidden="true">{%- render 'swick-icon', icon: block.settings.icon -%}</span>
+          <p class="swick-story__value-title">{{ block.settings.title | escape }}</p>
+          {%- if block.settings.text != blank -%}
+            <p class="swick-story__value-text">{{ block.settings.text | escape }}</p>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .swick-story {
+    max-width: 1200px;
+    margin-inline: auto;
+    padding: 28px var(--swick-gutter, 16px) 56px;
+    color: var(--swick-ink, #111);
+  }
+
+  .swick-story__intro {
+    display: grid;
+    gap: 24px;
+  }
+
+  .swick-story__eyebrow {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #617246;
+  }
+
+  .swick-story__title {
+    margin: 0;
+    font-size: clamp(32px, 10vw, 64px);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: #617246;
+    overflow-wrap: anywhere;
+  }
+
+  .swick-story__text {
+    max-width: 60ch;
+    margin-block-start: 16px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--swick-ink-soft, #3a3a3a);
+  }
+
+  .swick-story__text p {
+    margin: 0 0 12px;
+  }
+
+  .swick-story__cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    margin-block-start: 12px;
+    padding: 0 28px;
+    border-radius: 999px;
+    background-color: #617246;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .swick-story__cta:focus-visible {
+    outline: 2px solid #617246;
+    outline-offset: 3px;
+  }
+
+  .swick-story__media {
+    overflow: hidden;
+    border-radius: 20px;
+    background-color: #e6ecdf;
+  }
+
+  .swick-story__img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .swick-story__values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 40px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swick-story__value {
+    min-width: 0;
+    padding: 18px 16px;
+    border-radius: 16px;
+    background-color: #f3f5ef;
+  }
+
+  .swick-story__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: #fff;
+    color: #617246;
+  }
+
+  .swick-story__icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .swick-story__value-title {
+    margin: 12px 0 0;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  .swick-story__value-text {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--swick-muted, #6b6b6b);
+  }
+
+  @media screen and (min-width: 750px) {
+    .swick-story {
+      padding: 56px 32px 80px;
+    }
+
+    .swick-story__intro.has-image {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 56px;
+    }
+
+    .swick-story__values {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-block-start: 64px;
+    }
+
+    .swick-story__value {
+      padding: 24px 20px;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Swick brand story",
+  "tag": "section",
+  "class": "swick-story-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Our story"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "info": "Leave blank to use the page title.",
+      "default": "Nature. Bottled."
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>Swick began with a simple idea: the calm of a temple morning, the freshness of a garden after rain, should fit in a bottle you can carry home.</p><p>From pure bhimseni camphor to room sprays, linen mists and aroma oils, we craft every scent to make everyday spaces feel lighter, cleaner and closer to nature.</p>"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_page_content",
+      "label": "Also show the page's own content",
+      "default": true
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Image"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button label",
+      "default": "Explore our scents"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "Button link"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "value",
+      "name": "Value",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            { "value": "leaf", "label": "Leaf" },
+            { "value": "camphor", "label": "Camphor" },
+            { "value": "spray", "label": "Spray" },
+            { "value": "diya", "label": "Diya" },
+            { "value": "oil", "label": "Oil" },
+            { "value": "heart", "label": "Heart" },
+            { "value": "truck", "label": "Truck" },
+            { "value": "gift", "label": "Gift" }
+          ],
+          "default": "leaf"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Nature first"
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "Scents inspired by real flowers, herbs and woods."
+        }
+      ]
+    }
+  ],
+  "max_blocks": 8,
+  "presets": [
+    {
+      "name": "Swick brand story",
+      "blocks": [
+        { "type": "value", "settings": { "icon": "leaf", "title": "Nature first", "text": "Scents inspired by real flowers, herbs and woods." } },
+        { "type": "value", "settings": { "icon": "camphor", "title": "Pure camphor", "text": "Bhimseni camphor for pooja, meditation and diffusers." } },
+        { "type": "value", "settings": { "icon": "spray", "title": "Every space", "text": "Room, linen and car scents for the whole home." } },
+        { "type": "value", "settings": { "icon": "heart", "title": "Made in India", "text": "Crafted in small batches with care." } }
+      ]
+    }
+  ]
+}
+{% endschema %}

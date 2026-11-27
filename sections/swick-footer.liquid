@@ -1,0 +1,681 @@
+{%- comment -%}
+  Section contract.
+  Swick footer: brand block (logo, tagline, blurb, socials), newsletter sign-up, merchant menu
+  columns and a contact column, then a bottom row with copyright, policies and payment icons.
+  Social icons and contact rows render only when filled in.
+  @example
+  <!-- sections/footer-group.json → { "type": "swick-footer" } -->
+{%- endcomment -%}
+
+{%- liquid
+  assign s = section.settings
+  assign socials = 'instagram,facebook,youtube' | split: ','
+  assign has_social = false
+  for key in socials
+    assign url_key = key | append: '_url'
+    if s[url_key] != blank
+      assign has_social = true
+    endif
+  endfor
+-%}
+
+{% render 'swick-assets' %}
+
+<footer class="swick-foot" style="--swick-foot-bg: {{ s.background }}; --swick-foot-fg: {{ s.text_color }};">
+  <div class="swick-foot__inner">
+    <div class="swick-foot__top">
+      <div class="swick-foot__brand">
+        <a href="{{ routes.root_url }}" class="swick-foot__logo">
+          {%- if settings.logo -%}
+            {{ settings.logo | image_url: width: 240 | image_tag: alt: shop.name, loading: 'lazy', widths: '120, 240', sizes: '120px' }}
+          {%- else -%}
+            <img src="{{ 'swick-logo.png' | asset_url }}" alt="{{ shop.name | escape }}" width="120" height="120" loading="lazy">
+          {%- endif -%}
+        </a>
+        {%- if s.tagline != blank -%}
+          <p class="swick-foot__tagline">{{ s.tagline | escape }}</p>
+        {%- endif -%}
+        {%- if s.blurb != blank -%}
+          <div class="swick-foot__blurb">{{ s.blurb }}</div>
+        {%- endif -%}
+        {%- if settings.swick_wishlist_url != blank -%}
+          <a href="{{ settings.swick_wishlist_url }}" class="swick-foot__wish">
+            {%- render 'swick-icon', icon: 'heart' -%}
+            {{- s.wishlist_label | escape -}}
+          </a>
+        {%- endif -%}
+        {%- if has_social -%}
+          <ul class="swick-foot__social" role="list">
+            {%- for key in socials -%}
+              {%- assign url_key = key | append: '_url' -%}
+              {%- if s[url_key] != blank -%}
+                <li>
+                  <a href="{{ s[url_key] }}" target="_blank" rel="noopener" class="swick-foot__social-link">
+                    {%- render 'swick-icon', icon: key -%}
+                    <span class="swick-visually-hidden">{{ key | capitalize }}</span>
+                  </a>
+                </li>
+              {%- endif -%}
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      </div>
+
+      {%- if s.show_newsletter -%}
+        <div class="swick-foot__news">
+          <p class="swick-foot__heading">{{ s.newsletter_heading | escape }}</p>
+          {%- if s.newsletter_text != blank -%}
+            <p class="swick-foot__news-text">{{ s.newsletter_text | escape }}</p>
+          {%- endif -%}
+          {%- form 'customer', id: 'SwickFootNews', class: 'swick-foot__form' -%}
+            <input type="hidden" name="contact[tags]" value="newsletter">
+            <label for="SwickFootNewsEmail" class="swick-visually-hidden">{{ s.newsletter_placeholder | escape }}</label>
+            <input
+              id="SwickFootNewsEmail"
+              class="swick-foot__input"
+              type="email"
+              name="contact[email]"
+              autocomplete="email"
+              placeholder="{{ s.newsletter_placeholder | escape }}"
+              required
+              {% if form.errors %}
+                aria-invalid="true" aria-describedby="SwickFootNewsMsg"
+              {% endif %}
+            >
+            <button type="submit" class="swick-foot__submit" aria-label="{{ s.newsletter_button | escape }}">
+              {%- render 'swick-icon', icon: 'chevron-right' -%}
+            </button>
+            {%- if form.posted_successfully? -%}
+              <p id="SwickFootNewsMsg" class="swick-foot__msg" role="status">{{ s.newsletter_success | escape }}</p>
+            {%- elsif form.errors -%}
+              <p id="SwickFootNewsMsg" class="swick-foot__msg swick-foot__msg--error" role="alert">
+                {{- form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email -}}
+              </p>
+            {%- endif -%}
+          {%- endform -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- if section.blocks.size > 0 -%}
+      <div class="swick-foot__cols">
+        {%- for block in section.blocks -%}
+          {%- case block.type -%}
+            {%- when 'menu' -%}
+              {%- assign menu = block.settings.menu -%}
+              <nav class="swick-foot__col" aria-label="{{ block.settings.heading | default: menu.title | escape }}" {{ block.shopify_attributes }}>
+                <p class="swick-foot__heading">{{ block.settings.heading | default: menu.title | escape }}</p>
+                {%- if menu.links.size > 0 -%}
+                  <ul class="swick-foot__links" role="list">
+                    {%- for link in menu.links -%}
+                      <li><a href="{{ link.url }}" class="swick-foot__link">{{ link.title | escape }}</a></li>
+                    {%- endfor -%}
+                  </ul>
+                {%- endif -%}
+              </nav>
+            {%- when 'contact' -%}
+              {%- assign c = block.settings -%}
+              {%- if c.email == blank and c.phone == blank and c.whatsapp == blank -%}
+                {%- if request.design_mode -%}
+                  <p class="swick-foot__note" {{ block.shopify_attributes }}>Add an email, phone or WhatsApp number to show the contact column.</p>
+                {%- endif -%}
+                {%- continue -%}
+              {%- endif -%}
+              <div class="swick-foot__col" {{ block.shopify_attributes }}>
+                <p class="swick-foot__heading">{{ c.heading | escape }}</p>
+                <ul class="swick-foot__links swick-foot__links--contact" role="list">
+                  {%- if c.email != blank -%}
+                    <li>
+                      <a href="mailto:{{ c.email | escape }}" class="swick-foot__link">
+                        {%- render 'swick-icon', icon: 'mail' -%}
+                        {{- c.email | escape -}}
+                      </a>
+                    </li>
+                  {%- endif -%}
+                  {%- if c.phone != blank -%}
+                    <li>
+                      <a href="tel:{{ c.phone | remove: ' ' | escape }}" class="swick-foot__link">
+                        {%- render 'swick-icon', icon: 'phone' -%}
+                        {{- c.phone | escape -}}
+                      </a>
+                    </li>
+                  {%- endif -%}
+                  {%- if c.whatsapp != blank -%}
+                    <li>
+                      <a href="https://wa.me/{{ c.whatsapp | remove: '+' | remove: ' ' | remove: '-' | escape }}" target="_blank" rel="noopener" class="swick-foot__link">
+                        {%- render 'swick-icon', icon: 'whatsapp' -%}
+                        {{- c.whatsapp_label | escape -}}
+                      </a>
+                    </li>
+                  {%- endif -%}
+                </ul>
+                {%- if c.note != blank -%}
+                  <p class="swick-foot__note">{{ c.note | escape }}</p>
+                {%- endif -%}
+              </div>
+          {%- endcase -%}
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+
+    <div class="swick-foot__bottom">
+      <p class="swick-foot__copy">
+        &copy; {{ 'now' | date: '%Y' }}
+        {{ shop.name | link_to: routes.root_url, class: 'swick-foot__copy-link' -}}
+        {%- if s.copyright_suffix != blank %} · {{ s.copyright_suffix | escape }}{% endif %}
+      </p>
+      {%- if shop.policies.size > 0 -%}
+        <ul class="swick-foot__policies" role="list">
+          {%- for policy in shop.policies -%}
+            <li><a href="{{ policy.url }}" class="swick-foot__link">{{ policy.title | escape }}</a></li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+      {%- if s.show_payment_icons and shop.enabled_payment_types.size > 0 -%}
+        <ul class="swick-foot__pay" role="list">
+          {%- for type in shop.enabled_payment_types -%}
+            <li>{{ type | payment_type_svg_tag: class: 'swick-foot__pay-icon' }}</li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
+  </div>
+</footer>
+
+{% stylesheet %}
+  .swick-foot {
+    background-color: var(--swick-foot-bg, #1f2716);
+    color: var(--swick-foot-fg, #f3f5ef);
+  }
+
+  .swick-foot__inner {
+    max-width: 1320px;
+    margin-inline: auto;
+    padding: 40px var(--swick-gutter, 16px) 24px;
+  }
+
+  .swick-foot__top {
+    display: grid;
+    gap: 32px;
+  }
+
+  .swick-foot__logo {
+    display: inline-block;
+  }
+
+  .swick-foot__logo img {
+    display: block;
+    width: 72px;
+    height: auto;
+    filter: brightness(0) invert(1);
+  }
+
+  .swick-foot__tagline {
+    margin: 14px 0 0;
+    font-size: clamp(26px, 7vw, 40px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+
+  .swick-foot__blurb {
+    max-width: 42ch;
+    margin-block-start: 10px;
+    font-size: 14px;
+    line-height: 1.55;
+    opacity: 0.75;
+  }
+
+  .swick-foot__blurb p {
+    margin: 0;
+  }
+
+  .swick-foot__wish {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    margin-block-start: 14px;
+    padding: 0 16px;
+    border: 1px solid rgb(255 255 255 / 0.25);
+    border-radius: 999px;
+    font-size: 13px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .swick-foot__wish svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .swick-foot__social {
+    display: flex;
+    gap: 10px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swick-foot__social-link {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgb(255 255 255 / 0.25);
+    border-radius: 50%;
+    color: inherit;
+    transition: background-color 0.2s ease;
+  }
+
+  .swick-foot__social-link:hover {
+    background-color: rgb(255 255 255 / 0.1);
+  }
+
+  .swick-foot__social-link svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .swick-foot__heading {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .swick-foot__news-text {
+    margin: -4px 0 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    opacity: 0.75;
+  }
+
+  .swick-foot__form {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 440px;
+  }
+
+  .swick-foot__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 50px;
+    padding: 0 60px 0 20px;
+    border: 1px solid rgb(255 255 255 / 0.3);
+    border-radius: 999px;
+    background-color: rgb(255 255 255 / 0.06);
+    font: inherit;
+    font-size: 16px;
+    color: inherit;
+  }
+
+  .swick-foot__input::placeholder {
+    color: inherit;
+    opacity: 0.6;
+  }
+
+  .swick-foot__input:focus {
+    outline: none;
+    border-color: #fff;
+  }
+
+  .swick-foot__submit {
+    position: absolute;
+    inset-block-start: 5px;
+    inset-inline-end: 5px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: #fff;
+    color: #1f2716;
+    cursor: pointer;
+  }
+
+  .swick-foot__submit svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  [dir='rtl'] .swick-foot__submit svg {
+    transform: scaleX(-1);
+  }
+
+  .swick-foot__submit:focus-visible,
+  .swick-foot__link:focus-visible,
+  .swick-foot__social-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .swick-foot__msg {
+    flex-basis: 100%;
+    margin: 10px 0 0;
+    font-size: 13px;
+  }
+
+  .swick-foot__msg--error {
+    color: #ffb4a8;
+  }
+
+  .swick-foot__cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 16px;
+    margin-block-start: 36px;
+    padding-block-start: 28px;
+    border-block-start: 1px solid rgb(255 255 255 / 0.15);
+  }
+
+  .swick-foot__col {
+    min-width: 0;
+  }
+
+  .swick-foot__links {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swick-foot__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    font-size: 14px;
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.8;
+    overflow-wrap: anywhere;
+  }
+
+  .swick-foot__link:hover {
+    opacity: 1;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .swick-foot__link svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  .swick-foot__note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0.6;
+  }
+
+  .swick-foot__bottom {
+    display: grid;
+    gap: 14px;
+    margin-block-start: 32px;
+    padding-block-start: 20px;
+    border-block-start: 1px solid rgb(255 255 255 / 0.15);
+    font-size: 12px;
+  }
+
+  .swick-foot__copy {
+    margin: 0;
+    opacity: 0.7;
+  }
+
+  .swick-foot__copy-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .swick-foot__policies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swick-foot__policies .swick-foot__link {
+    min-height: 32px;
+    font-size: 12px;
+  }
+
+  .swick-foot__pay {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swick-foot__pay-icon {
+    display: block;
+    width: 38px;
+    height: 24px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .swick-foot__inner {
+      padding: 64px 32px 28px;
+    }
+
+    .swick-foot__top {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 48px;
+    }
+
+    .swick-foot__cols {
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 32px;
+    }
+
+    .swick-foot__bottom {
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+    }
+
+    .swick-foot__policies {
+      justify-content: center;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Swick footer",
+  "tag": "section",
+  "class": "swick-foot-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "tagline",
+      "label": "Tagline",
+      "default": "Nature. Bottled."
+    },
+    {
+      "type": "richtext",
+      "id": "blurb",
+      "label": "About text",
+      "default": "<p>Pure camphor, room sprays and aroma oils, made from nature's own scents for every corner of your home.</p>"
+    },
+    {
+      "type": "color",
+      "id": "background",
+      "label": "Background",
+      "default": "#1F2716"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text",
+      "default": "#F3F5EF"
+    },
+    {
+      "type": "text",
+      "id": "wishlist_label",
+      "label": "Wishlist link text",
+      "info": "Shown when a wishlist page is set in Theme settings → Swick.",
+      "default": "My wishlist"
+    },
+    {
+      "type": "header",
+      "content": "Newsletter"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_newsletter",
+      "label": "Show newsletter sign-up",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "newsletter_heading",
+      "label": "Heading",
+      "default": "Join the Swick circle"
+    },
+    {
+      "type": "text",
+      "id": "newsletter_text",
+      "label": "Text",
+      "default": "New scents, combo drops and offers, straight to your inbox."
+    },
+    {
+      "type": "text",
+      "id": "newsletter_placeholder",
+      "label": "Email placeholder",
+      "default": "Your email address"
+    },
+    {
+      "type": "text",
+      "id": "newsletter_button",
+      "label": "Button label (screen readers)",
+      "default": "Subscribe"
+    },
+    {
+      "type": "text",
+      "id": "newsletter_success",
+      "label": "Success message",
+      "default": "Thanks for joining! Watch your inbox."
+    },
+    {
+      "type": "header",
+      "content": "Social"
+    },
+    {
+      "type": "url",
+      "id": "instagram_url",
+      "label": "Instagram"
+    },
+    {
+      "type": "url",
+      "id": "facebook_url",
+      "label": "Facebook"
+    },
+    {
+      "type": "url",
+      "id": "youtube_url",
+      "label": "YouTube"
+    },
+    {
+      "type": "header",
+      "content": "Bottom row"
+    },
+    {
+      "type": "text",
+      "id": "copyright_suffix",
+      "label": "After copyright",
+      "default": "Made in India"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_payment_icons",
+      "label": "Show payment icons",
+      "default": true
+    }
+  ],
+  "blocks": [
+    {
+      "type": "menu",
+      "name": "Menu",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "info": "Leave blank to use the menu's title."
+        },
+        {
+          "type": "link_list",
+          "id": "menu",
+          "label": "Menu",
+          "default": "footer"
+        }
+      ]
+    },
+    {
+      "type": "contact",
+      "name": "Contact",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Talk to us"
+        },
+        {
+          "type": "text",
+          "id": "email",
+          "label": "Email"
+        },
+        {
+          "type": "text",
+          "id": "phone",
+          "label": "Phone"
+        },
+        {
+          "type": "text",
+          "id": "whatsapp",
+          "label": "WhatsApp number",
+          "info": "With country code, e.g. +91 98765 43210."
+        },
+        {
+          "type": "text",
+          "id": "whatsapp_label",
+          "label": "WhatsApp link text",
+          "default": "Chat on WhatsApp"
+        },
+        {
+          "type": "text",
+          "id": "note",
+          "label": "Note",
+          "default": "Mon–Sat, 10am–7pm IST"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 5,
+  "presets": [
+    {
+      "name": "Swick footer",
+      "blocks": [
+        { "type": "menu", "settings": { "heading": "Shop", "menu": "main-menu" } },
+        { "type": "menu", "settings": { "heading": "Help", "menu": "footer" } },
+        { "type": "contact" }
+      ]
+    }
+  ]
+}
+{% endschema %}

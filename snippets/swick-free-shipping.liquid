@@ -1,0 +1,99 @@
+{%- doc -%}
+  Free-shipping progress bar for the cart drawer and cart page. Reads the shop-wide
+  "Swick → Free shipping bar" theme settings and the live cart total; it sits inside the
+  re-rendered cart markup, so it updates whenever the cart changes. Renders nothing when
+  the threshold is 0 or the cart is empty.
+
+  @example
+  {% render 'swick-free-shipping' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign threshold = settings.swick_free_shipping_threshold | default: 0 | times: 100
+  assign remaining = threshold | minus: cart.total_price
+  assign divisor = threshold | at_least: 1
+  assign pct = cart.total_price | times: 100 | divided_by: divisor
+  if pct > 100
+    assign pct = 100
+  endif
+-%}
+
+{%- if threshold > 0 and cart.item_count > 0 -%}
+<div class="swick-ship{% if remaining <= 0 %} is-done{% endif %}">
+  <p class="swick-ship__text">
+    {%- render 'swick-icon', icon: 'truck' -%}
+    <span>
+      {%- if remaining > 0 -%}
+        {%- assign amount_html = remaining | money_without_trailing_zeros | prepend: '<strong>' | append: '</strong>' -%}
+        {{ settings.swick_free_shipping_away | escape | replace: '[amount]', amount_html }}
+      {%- else -%}
+        {{ settings.swick_free_shipping_done | escape }}
+      {%- endif -%}
+    </span>
+  </p>
+  <span
+    class="swick-ship__track"
+    role="progressbar"
+    aria-label="{{ settings.swick_free_shipping_done | escape }}"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="{{ pct }}"
+  >
+    <span class="swick-ship__fill" style="inline-size: {{ pct }}%;"></span>
+  </span>
+</div>
+{%- endif -%}
+
+{% stylesheet %}
+  .swick-ship {
+    display: grid;
+    gap: 8px;
+    margin-block-end: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background-color: #eef1e8;
+    color: #2f3a22;
+  }
+
+  .swick-ship__text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .swick-ship__text svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: #617246;
+  }
+
+  .swick-ship__track {
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 6px;
+    background-color: rgb(97 114 70 / 0.18);
+  }
+
+  .swick-ship__fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background-color: #617246;
+    transition: inline-size 0.4s ease;
+  }
+
+  .swick-ship.is-done .swick-ship__text {
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .swick-ship__fill {
+      transition: none;
+    }
+  }
+{% endstylesheet %}

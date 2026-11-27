@@ -1,0 +1,99 @@
+{
+  "sections": {
+    "story": {
+      "type": "swick-story",
+      "blocks": {
+        "v1": {
+          "type": "value",
+          "settings": {
+            "icon": "leaf",
+            "title": "Nature first",
+            "text": "Scents inspired by real flowers, herbs and woods."
+          }
+        },
+        "v2": {
+          "type": "value",
+          "settings": {
+            "icon": "camphor",
+            "title": "Pure camphor",
+            "text": "Bhimseni camphor for pooja, meditation and diffusers."
+          }
+        },
+        "v3": {
+          "type": "value",
+          "settings": {
+            "icon": "spray",
+            "title": "Every space",
+            "text": "Room, linen and car scents for the whole home."
+          }
+        },
+        "v4": {
+          "type": "value",
+          "settings": {
+            "icon": "heart",
+            "title": "Made in India",
+            "text": "Crafted in small batches with care."
+          }
+        }
+      },
+      "block_order": [
+        "v1",
+        "v2",
+        "v3",
+        "v4"
+      ],
+      "settings": {
+        "eyebrow": "Our story",
+        "heading": "Nature. Bottled.",
+        "show_page_content": true,
+        "button_label": "Explore our scents"
+      }
+    },
+    "trust": {
+      "type": "swick-trust-strip",
+      "blocks": {
+        "trust_offer": {
+          "type": "item",
+          "settings": {
+            "icon": "percent",
+            "line_1": "5% Off",
+            "line_2": "on all selections",
+            "link": ""
+          }
+        },
+        "trust_returns": {
+          "type": "item",
+          "settings": {
+            "icon": "return",
+            "line_1": "7 Days",
+            "line_2": "Easy Returns",
+            "link": ""
+          }
+        },
+        "trust_shipping": {
+          "type": "item",
+          "settings": {
+            "icon": "truck",
+            "line_1": "Free &",
+            "line_2": "Fast Shipping",
+            "link": ""
+          }
+        }
+      },
+      "block_order": [
+        "trust_offer",
+        "trust_returns",
+        "trust_shipping"
+      ],
+      "settings": {
+        "background": "#FFFFFF",
+        "text_color": "#1A1A1A",
+        "icon_color": "#617246"
+      }
+    }
+  },
+  "order": [
+    "story",
+    "trust"
+  ]
+}

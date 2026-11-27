@@ -1,0 +1,253 @@
+{%- comment -%}
+  Section contract.
+  Swick wishlist page. Hearts are saved in the shopper's browser (localStorage "swick:wishlist"),
+  so the grid is filled client-side: each saved handle is fetched as
+  /products/<handle>?view=swick-card (templates/product.swick-card.liquid) and appended.
+  Un-hearting a card removes it from the list.
+  @example
+  <!-- templates/page.wishlist.json → assign the "wishlist" template to a page -->
+{%- endcomment -%}
+
+{%- liquid
+  assign s = section.settings
+  assign heading = s.heading
+  if heading == blank and page
+    assign heading = page.title
+  endif
+-%}
+
+{% render 'swick-assets' %}
+
+<swick-wishlist-page class="swick-wish" data-count-one="{{ s.count_one | escape }}" data-count-many="{{ s.count_many | escape }}">
+  <header class="swick-wish__head">
+    <h1 class="swick-wish__title" tabindex="-1">{{ heading | escape }}</h1>
+    <p class="swick-wish__count" data-swick-wish-count aria-live="polite"></p>
+  </header>
+
+  <ul class="swick-wish__grid" data-swick-wish-grid></ul>
+
+  <div class="swick-wish__loading" data-swick-wish-loading hidden>
+    {%- for n in (1..4) -%}
+      <span class="swick-wish__skeleton" aria-hidden="true"></span>
+    {%- endfor -%}
+  </div>
+
+  <div class="swick-wish__empty" data-swick-wish-empty>
+    <span class="swick-wish__empty-icon" aria-hidden="true">{%- render 'swick-icon', icon: 'heart' -%}</span>
+    <p class="swick-wish__empty-title">{{ s.empty_heading | escape }}</p>
+    {%- if s.empty_text != blank -%}
+      <p class="swick-wish__empty-text">{{ s.empty_text | escape }}</p>
+    {%- endif -%}
+    <a href="{{ s.empty_link | default: routes.all_products_collection_url }}" class="swick-wish__cta">{{ s.empty_button | escape }}</a>
+  </div>
+
+  {%- comment -%} Renders the card's style owner so fetched cards are styled on arrival. {%- endcomment -%}
+  <template>{% render 'swick-product-card', placeholder_title: 'Swick', placeholder_price: '' %}</template>
+</swick-wishlist-page>
+
+{% stylesheet %}
+  .swick-wish {
+    display: block;
+    max-width: 1320px;
+    min-height: 50vh;
+    margin-inline: auto;
+    padding: 20px var(--swick-gutter, 16px) 48px;
+    color: var(--swick-ink, #111);
+  }
+
+  .swick-wish__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin-block-end: 18px;
+  }
+
+  .swick-wish__title {
+    margin: 0;
+    font-size: clamp(24px, 6.5vw, 40px);
+    font-weight: 700;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  .swick-wish__title:focus {
+    outline: none;
+  }
+
+  .swick-wish__count {
+    margin: 0;
+    font-size: 13px;
+    color: var(--swick-muted, #6b6b6b);
+  }
+
+  .swick-wish__grid,
+  .swick-wish__loading {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swick-wish__grid > li {
+    min-width: 0;
+  }
+
+  .swick-wish__loading[hidden],
+  .swick-wish__empty[hidden] {
+    display: none;
+  }
+
+  .swick-wish__skeleton {
+    aspect-ratio: 3 / 4;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #f2f2f2 0%, #e9ece4 50%, #f2f2f2 100%) 0 0 / 200% 100%;
+    animation: swick-wish-shimmer 1.4s linear infinite;
+  }
+
+  @keyframes swick-wish-shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  .swick-wish__empty {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 48px 0;
+    text-align: center;
+  }
+
+  .swick-wish__empty-icon {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background-color: #eef1e8;
+    color: #617246;
+  }
+
+  .swick-wish__empty-icon svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .swick-wish__empty-title {
+    margin: 6px 0 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .swick-wish__empty-text {
+    max-width: 36ch;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--swick-muted, #6b6b6b);
+  }
+
+  .swick-wish__cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    margin-block-start: 8px;
+    padding: 0 28px;
+    border-radius: 999px;
+    background-color: #617246;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .swick-wish__cta:focus-visible {
+    outline: 2px solid #617246;
+    outline-offset: 3px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .swick-wish {
+      padding: 32px 32px 64px;
+    }
+
+    .swick-wish__grid,
+    .swick-wish__loading {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 32px 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .swick-wish__skeleton {
+      animation: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Swick wishlist",
+  "tag": "section",
+  "class": "swick-wish-section",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Shows the products a shopper has hearted on this device."
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "info": "Leave blank to use the page title.",
+      "default": "Your wishlist"
+    },
+    {
+      "type": "text",
+      "id": "count_one",
+      "label": "Count (one)",
+      "default": "1 saved scent"
+    },
+    {
+      "type": "text",
+      "id": "count_many",
+      "label": "Count (several)",
+      "info": "Use [count].",
+      "default": "[count] saved scents"
+    },
+    {
+      "type": "text",
+      "id": "empty_heading",
+      "label": "Empty heading",
+      "default": "Nothing saved yet"
+    },
+    {
+      "type": "text",
+      "id": "empty_text",
+      "label": "Empty text",
+      "default": "Tap the heart on any product to keep it here for later."
+    },
+    {
+      "type": "text",
+      "id": "empty_button",
+      "label": "Empty button",
+      "default": "Explore scents"
+    },
+    {
+      "type": "url",
+      "id": "empty_link",
+      "label": "Empty button link"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Swick wishlist"
+    }
+  ]
+}
+{% endschema %}

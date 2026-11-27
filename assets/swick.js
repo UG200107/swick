@@ -248,6 +248,7 @@ class SwickWishlist extends HTMLElement {
       document.querySelectorAll(`swick-wishlist[data-handle="${CSS.escape(this.handle)}"]`).forEach((el) => {
         if (el !== this && typeof el.render === 'function') el.render(saved);
       });
+      document.dispatchEvent(new CustomEvent('swick:wishlist', { detail: { handle: this.handle, saved } }));
     };
     this.button.addEventListener('click', this.onClick);
   }
@@ -1118,6 +1119,178 @@ class SwickCombo extends HTMLElement {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Collection page — sort auto-submit, filter sheet, "Load more".     */
+/* All three enhance plain links/forms that already work without JS. */
+/* ------------------------------------------------------------------ */
+const hideNoJs = (root = document) => {
+  root.querySelectorAll('[data-swick-nojs]').forEach((el) => (el.hidden = true));
+};
+hideNoJs();
+
+document.addEventListener('change', (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLSelectElement) || !field.hasAttribute('data-swick-autosubmit-field')) return;
+  field.form?.requestSubmit();
+});
+
+// Keep filter URLs clean: unused fields (e.g. an empty price range) are not submitted.
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-swick-autosubmit')) return;
+  for (const field of form.querySelectorAll('input[name]')) {
+    if (field instanceof HTMLInputElement && field.type !== 'checkbox' && field.value === '') {
+      field.disabled = true;
+      field.dataset.swickSkipped = '';
+    }
+  }
+});
+// Coming "back" from the results restores the page from cache — re-enable the skipped fields.
+window.addEventListener('pageshow', () => {
+  document.querySelectorAll('[data-swick-skipped]').forEach((field) => {
+    if (field instanceof HTMLInputElement) field.disabled = false;
+    field.removeAttribute('data-swick-skipped');
+  });
+});
+
+document.addEventListener('click', (event) => {
+  const close = event.target instanceof Element && event.target.closest('[data-swick-sheet-close]');
+  if (!close) return;
+  const sheet = close.closest('details[data-swick-sheet]');
+  if (!sheet) return;
+  sheet.open = false;
+  sheet.querySelector('summary')?.focus();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const sheet = document.querySelector('details[data-swick-sheet][open]');
+  if (!sheet) return;
+  sheet.open = false;
+  sheet.querySelector('summary')?.focus();
+});
+
+let loadMoreController;
+document.addEventListener('click', async (event) => {
+  const link = event.target instanceof Element && event.target.closest('a[data-swick-load-more]');
+  if (!(link instanceof HTMLAnchorElement) || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  const grid = document.getElementById(link.dataset.swickLoadMore || '');
+  if (!grid) return;
+  event.preventDefault();
+  if (link.getAttribute('aria-busy') === 'true') return;
+
+  loadMoreController?.abort();
+  loadMoreController = new AbortController();
+  link.setAttribute('aria-busy', 'true');
+  try {
+    const response = await fetch(link.href, { signal: loadMoreController.signal });
+    if (!response.ok) throw new Error(String(response.status));
+    const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const nextGrid = doc.getElementById(grid.id);
+    const items = nextGrid ? Array.from(nextGrid.children) : [];
+    const firstNew = items[0];
+    grid.append(...items);
+    firstNew?.querySelector('a')?.focus({ preventScroll: true });
+
+    // Progress + the next "Load more" link come from the fetched page.
+    const nav = link.closest('nav');
+    const nextNav = doc.getElementById(grid.id)?.parentElement?.querySelector('.swick-coll__more');
+    if (nav && nextNav) {
+      nav.replaceWith(nextNav);
+      hideNoJs(nextNav);
+    } else {
+      nav?.remove();
+    }
+    window.history.replaceState(window.history.state, '', link.href);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+    window.location.href = link.href; // fall back to the plain page
+  } finally {
+    link.removeAttribute('aria-busy');
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Wishlist page — fills the grid from the saved handles.             */
+/* ------------------------------------------------------------------ */
+class SwickWishlistPage extends HTMLElement {
+  connectedCallback() {
+    this.grid = this.querySelector('[data-swick-wish-grid]');
+    this.empty = this.querySelector('[data-swick-wish-empty]');
+    this.loading = this.querySelector('[data-swick-wish-loading]');
+    this.count = this.querySelector('[data-swick-wish-count]');
+    this.controller = new AbortController();
+    document.addEventListener('swick:wishlist', (event) => this.onChange(event), { signal: this.controller.signal });
+    this.load();
+  }
+
+  disconnectedCallback() {
+    this.controller?.abort();
+  }
+
+  async load() {
+    if (!this.grid) return;
+    const handles = [...readWishlist()];
+    this.grid.replaceChildren();
+    if (handles.length === 0) return this.updateState();
+
+    if (this.empty) this.empty.hidden = true;
+    if (this.loading) this.loading.hidden = false;
+    const root = routeRoot();
+    const results = await Promise.all(
+      handles.map(async (handle) => {
+        try {
+          const url = `${root}products/${encodeURIComponent(handle)}?view=swick-card`;
+          const response = await fetch(url, { signal: this.controller.signal });
+          if (!response.ok) return { handle, html: null, gone: response.status === 404 };
+          return { handle, html: await response.text() };
+        } catch {
+          return { handle, html: null };
+        }
+      })
+    );
+    if (this.controller.signal.aborted) return;
+
+    // Drop products that no longer exist so the saved list stays clean.
+    const gone = results.filter((r) => r.gone).map((r) => r.handle);
+    if (gone.length) {
+      const list = readWishlist();
+      gone.forEach((h) => list.delete(h));
+      writeWishlist(list);
+    }
+
+    for (const { handle, html } of results) {
+      if (!html) continue;
+      const li = document.createElement('li');
+      li.dataset.handle = handle;
+      li.innerHTML = html;
+      if (!li.querySelector('.swick-card')) continue;
+      this.grid.append(li);
+    }
+    if (this.loading) this.loading.hidden = true;
+    this.updateState();
+  }
+
+  /** @param {CustomEvent} event */
+  onChange(event) {
+    const { handle, saved } = event.detail || {};
+    if (saved || !this.grid) return;
+    const item = this.grid.querySelector(`li[data-handle="${CSS.escape(handle)}"]`);
+    const hadFocus = item?.contains(document.activeElement);
+    item?.remove();
+    this.updateState();
+    if (hadFocus) this.querySelector('h1')?.focus();
+  }
+
+  updateState() {
+    const n = this.grid?.children.length || 0;
+    if (this.empty) this.empty.hidden = n > 0;
+    if (this.count) {
+      this.count.textContent = n === 0 ? '' : n === 1 ? this.dataset.countOne || '' : (this.dataset.countMany || '').replace('[count]', String(n));
+    }
+  }
+}
+
 const define = (name, ctor) => {
   if (!customElements.get(name)) customElements.define(name, ctor);
 };
@@ -1134,3 +1307,4 @@ define('swick-recommendations', SwickRecommendations);
 define('swick-fragrance', SwickFragrance);
 define('swick-search-bar', SwickSearchBar);
 define('swick-combo', SwickCombo);
+define('swick-wishlist-page', SwickWishlistPage);

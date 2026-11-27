@@ -1,0 +1,70 @@
+{
+  "sections": {
+    "faq": {
+      "type": "swick-faq",
+      "blocks": {
+        "q1": {
+          "type": "question",
+          "settings": {
+            "question": "How do I use Swick camphor?",
+            "answer": "<p>Place a tablet in a camphor diffuser or on a heat-proof plate for pooja, or keep a few tablets in a small bowl to freshen a room or wardrobe. Never leave burning camphor unattended, and keep it away from children and pets.</p>"
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "question": "How long does a room spray last?",
+            "answer": "<p>A few sprays freshen a room for hours. Spray into the air, away from polished wood and fabrics you have not spot-tested.</p>"
+          }
+        },
+        "q3": {
+          "type": "question",
+          "settings": {
+            "question": "What is a combo?",
+            "answer": "<p>Our combo offers let you pick one product from each collection at a special price — for example, any 3 for ₹999. Look for combo banners on the homepage.</p>"
+          }
+        },
+        "q4": {
+          "type": "question",
+          "settings": {
+            "question": "Do you offer free shipping?",
+            "answer": "<p>Yes — we offer free and fast shipping across India. Delivery times depend on your pin code; check yours on any product page.</p>"
+          }
+        },
+        "q5": {
+          "type": "question",
+          "settings": {
+            "question": "What is your return policy?",
+            "answer": "<p>We offer 7-day easy returns. If something isn't right, contact us within 7 days of delivery and we'll help you out.</p>"
+          }
+        },
+        "q6": {
+          "type": "question",
+          "settings": {
+            "question": "How can I track my order?",
+            "answer": "<p>Once your order ships you'll receive a tracking link by email or SMS. You can also check its status from your account.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "q5",
+        "q6"
+      ],
+      "settings": {
+        "heading": "Questions? Answered.",
+        "intro": "Everything about our scents, orders, shipping and returns.",
+        "cta_heading": "Still have a question?",
+        "cta_text": "We usually reply within a day.",
+        "cta_label": "Contact us",
+        "cta_link": ""
+      }
+    }
+  },
+  "order": [
+    "faq"
+  ]
+}
