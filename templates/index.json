@@ -29,7 +29,8 @@
             "icon": "camphor",
             "badge": "",
             "link": "",
-            "collection": ""
+            "collection": "",
+            "image": "shopify://shop_images/31.png"
           }
         },
         "cat_3": {
@@ -441,7 +442,8 @@
             "ground_1": "#AAA2CC",
             "ground_2": "#8E82BA",
             "ground_3": "#5F538E",
-            "ground_shape": "hills"
+            "ground_shape": "hills",
+            "collection": ""
           }
         },
         "frag_rose": {
@@ -458,7 +460,8 @@
             "ground_1": "#EBC3CC",
             "ground_2": "#D99AAA",
             "ground_3": "#A85C70",
-            "ground_shape": "hills"
+            "ground_shape": "hills",
+            "collection": ""
           }
         },
         "frag_jasmine": {
@@ -475,7 +478,8 @@
             "ground_shape": "hills",
             "ground_1": "#B3C67F",
             "ground_2": "#8A9A55",
-            "ground_3": "#475122"
+            "ground_3": "#475122",
+            "collection": ""
           }
         },
         "frag_sandalwood": {
@@ -492,7 +496,8 @@
             "ground_1": "#E6D3BD",
             "ground_2": "#CDA984",
             "ground_3": "#6E4C35",
-            "ground_shape": "hills"
+            "ground_shape": "hills",
+            "collection": ""
           }
         },
         "frag_ocean": {
@@ -504,7 +509,13 @@
             "illustration": "ocean",
             "tint": "#E7F2F4",
             "accent": "#3F8EA3",
-            "link": ""
+            "link": "",
+            "show_ground": false,
+            "ground_shape": "hills",
+            "ground_1": "#aaa2cc",
+            "ground_2": "#8e82ba",
+            "ground_3": "#5f538e",
+            "collection": ""
           }
         }
       },
