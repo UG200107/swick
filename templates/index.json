@@ -26,6 +26,7 @@
         "slide_Ftppiw": {
           "type": "slide",
           "settings": {
+            "cutout": "shopify://shop_images/41.png",
             "theme_image": "",
             "image_alt": "",
             "caption": "",
