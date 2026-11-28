@@ -394,7 +394,8 @@
       "type": "swick-promo-banner",
       "settings": {
         "text_left": "Build your\ncombo",
-        "text_right": "Any 3 for ₹999",
+        "image": "shopify://shop_images/Gemini_Generated_Image_d90cd90cd90cd90c.png",
+        "text_right": "",
         "link": "/pages/contact?view=combo",
         "background": "#efefef",
         "text_color": "#111111",
