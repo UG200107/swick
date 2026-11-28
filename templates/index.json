@@ -26,17 +26,30 @@
         "slide_Ftppiw": {
           "type": "slide",
           "settings": {
+            "cutout": "",
+            "theme_image": "swick-hero-room-sprays-collection.webp",
+            "image_alt": "Swick room sprays in Lemon Grass, Royal Rose, Jasmine Bloom and French Lavender on green podiums",
+            "caption": "Lemon Grass to French Lavender — a room spray for every mood.",
+            "link": "",
+            "image_width": 1000,
+            "image_height": 1346
+          }
+        },
+        "slide_camphor": {
+          "type": "slide",
+          "settings": {
             "cutout": "shopify://shop_images/41.png",
             "theme_image": "",
             "image_alt": "",
-            "caption": "",
+            "caption": "Pure bhimseni camphor for pooja, meditation and diffusers.",
             "link": ""
           }
         }
       },
       "block_order": [
         "stage_mist",
-        "slide_Ftppiw"
+        "slide_Ftppiw",
+        "slide_camphor"
       ],
       "settings": {
         "wordmark_line_1": "Nature.",
