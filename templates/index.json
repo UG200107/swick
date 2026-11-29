@@ -26,13 +26,12 @@
         "slide_Ftppiw": {
           "type": "slide",
           "settings": {
-            "cutout": "",
             "theme_image": "swick-hero-room-sprays-collection.webp",
             "image_alt": "Swick room sprays in Lemon Grass, Royal Rose, Jasmine Bloom and French Lavender on green podiums",
-            "caption": "Lemon Grass to French Lavender — a room spray for every mood.",
-            "link": "",
             "image_width": 1000,
-            "image_height": 1346
+            "image_height": 1346,
+            "caption": "Lemon Grass to French Lavender — a room spray for every mood.",
+            "link": ""
           }
         },
         "slide_camphor": {
@@ -149,7 +148,7 @@
           "settings": {
             "collection": "",
             "label": "Room Sprays",
-            "image": "shopify://shop_images/room_spray_rebrand_ecom_content_fbe98d7a-39c1-49f5-8021-ee5542658226.png",
+            "image": "shopify://shop_images/room_spray_rebrand_ecom_content_4688f06d-3230-48fb-9ef3-2b18c8b83e7b.png",
             "link": "",
             "badge": "",
             "icon": "spray"
@@ -403,25 +402,13 @@
         "subheading": "Pick a room, find its fragrance."
       }
     },
-    "swick_promo_banner": {
-      "type": "swick-promo-banner",
-      "settings": {
-        "text_left": "Build your\ncombo",
-        "image": "shopify://shop_images/Gemini_Generated_Image_d90cd90cd90cd90c.png",
-        "text_right": "",
-        "link": "/pages/contact?view=combo",
-        "background": "#efefef",
-        "text_color": "#111111",
-        "spacing_top": 16,
-        "spacing_bottom": 32
-      }
-    },
     "swick_editorial": {
       "type": "swick-slideshow",
       "blocks": {
         "edit_slide_1": {
           "type": "slide",
           "settings": {
+            "image_mobile": "shopify://shop_images/room_spray_rebrand_ecom_content.png",
             "headline": "Monsoon\nfresh",
             "side_text": "Linen\nrituals",
             "link": "",
@@ -432,6 +419,7 @@
         "edit_slide_2": {
           "type": "slide",
           "settings": {
+            "image_mobile": "shopify://shop_images/room_spray_rebrand_ecom_content_4688f06d-3230-48fb-9ef3-2b18c8b83e7b.png",
             "headline": "Sacred\nsmoke",
             "side_text": "Temple\nedit",
             "link": "",
@@ -625,7 +613,6 @@
     "swick_category_grid",
     "swick_fragrance",
     "swick_spaces",
-    "swick_promo_banner",
     "swick_editorial",
     "swick_trending",
     "swick_reels",
