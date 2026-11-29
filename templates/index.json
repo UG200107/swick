@@ -409,8 +409,9 @@
           "type": "slide",
           "settings": {
             "image_mobile": "shopify://shop_images/room_spray_rebrand_ecom_content.png",
-            "headline": "Monsoon\nfresh",
-            "side_text": "Linen\nrituals",
+            "image_desktop": "shopify://shop_images/room_spray_rebrand_ecom_content_fbe98d7a-39c1-49f5-8021-ee5542658226.png",
+            "headline": "Floral \nLIFE",
+            "side_text": "EVERYDAY \nRITUAL",
             "link": "",
             "headline_color": "#ffffff",
             "text_color": "#ffffff"
